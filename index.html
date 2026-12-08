@@ -9,7 +9,7 @@
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>격리동 근무일지 v.0.14</title>
+<title>격리동 근무일지 v.0.15</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@latest/dist/galmuri.css">
 <style>
 :root{--bg:#070B0D;--panel:#0E171A;--panel2:#15232A;--line:#27404A;--dim:#4F7682;--fg:#9FC4CF;--hi:#D9EEF2;--red:#C8302A;--red2:#5A1612}
@@ -396,7 +396,7 @@ function interview(i,topic){
   const c=m.c,tier=m.like<0?0:m.like<50?1:2;
   talkStart(i,false,'면담 녹취록 ('+S.day+'일차)');sys('화제: '+TOPICS[topic]);
   const hot=m.status==='open'&&m.unrest>=CFG.panicAt-1;
-  face(m,topic===c.mine?(m.mineN>=1?4:1):topic===c.like?(m.like<-15?0:2):hot?3:m.like<-15?1:m.like<40?0:2);
+  face(m,topic===c.mine?(m.mineN>=1?4:1):topic===c.like?(m.like<0?0:2):hot?3:m.like<-15?1:m.like<40?0:2);
   const cb=popCb(m);if(cb)them(m,cb);
   m.told[topic]=topic===c.mine?'mine':(topic===c.like?'like':'ok');
   if(topic===c.mine){

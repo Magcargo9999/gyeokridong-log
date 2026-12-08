@@ -80,7 +80,7 @@ function interview(i,topic){
   const c=m.c,tier=m.like<0?0:m.like<50?1:2;
   talkStart(i,false,'면담 녹취록 ('+S.day+'일차)');sys('화제: '+TOPICS[topic]);
   const hot=m.status==='open'&&m.unrest>=CFG.panicAt-1;
-  face(m,topic===c.mine?(m.mineN>=1?4:1):topic===c.like?(m.like<-15?0:2):hot?3:m.like<-15?1:m.like<40?0:2);
+  face(m,topic===c.mine?(m.mineN>=1?4:1):topic===c.like?(m.like<0?0:2):hot?3:m.like<-15?1:m.like<40?0:2);
   const cb=popCb(m);if(cb)them(m,cb);
   m.told[topic]=topic===c.mine?'mine':(topic===c.like?'like':'ok');
   if(topic===c.mine){
