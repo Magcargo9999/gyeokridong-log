@@ -1,0 +1,1 @@
+if(typeof module!=='undefined')module.exports={S:S,CFG:CFG,CAST:CAST,TYPES:TYPES,TOPICS:TOPICS,SYM:SYM,newRun:newRun,interview:interview,answer:answer,playScene:playScene,sceneChoice:sceneChoice,record:record,rumor:rumor,markRumor:markRumor,searchMemo:searchMemo,diagnose:diagnose,hangout:hangout,orderChoose:orderChoose,endDay:endDay,present:present};
