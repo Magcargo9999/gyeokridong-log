@@ -89,7 +89,7 @@ function interview(i,topic){
   }else{
     them(m,c.L[topic][tier]);
     if(topic===c.like){say(c.name+'의 말이 길어졌다.');addLike(m,12);if(m.status==='open')nextObs(m,DAYSYM,'면담');}
-    else{addLike(m,10);if(m.status==='open'){if(m.like>=-20)nextObs(m,DAYSYM,'면담');else say(jo(c.name,'은','는')+' 속 얘기는 하지 않았다.');}}
+    else{addLike(m,10);if(m.status==='open'){if(m.like>=-20)nextObs(m,DAYSYM,'면담');else say(jo(c.name,'은','는')+' 속 얘기를 꺼내지 않았다.');}}
   }
   verifyMemos(m,topic);
   if(topic!==c.mine)askQ(m,i);
@@ -189,9 +189,9 @@ function diagnose(i,t,ev){
   if(!spend())return 'no';
   const a=m.obs[ev[0]],b=m.obs[ev[1]];
   const ok=a&&b&&a.has&&b.has&&a.sym!==b.sym&&TYPES[t].sym.includes(a.sym)&&TYPES[t].sym.includes(b.sym);
-  if(!ok){say('진단서 반려. 붙인 근거가 '+TYPES[t].name+'의 증상을 뒷받침하지 못한다.');m.stamp='반려';return 'reject';}
+  if(!ok){say('진단서 반려. 첨부한 근거가 '+TYPES[t].name+'의 증상을 뒷받침하지 못한다.');m.stamp='반려';return 'reject';}
   m.status='pending';m.pend=t;m.stamp='접수';
-  say(m.c.name+'의 진단서를 '+TYPES[t].name+'(으)로 접수시켰다. 결과는 내일 아침에 나온다.');return 'ok';
+  say(m.c.name+'의 진단서를 '+TYPES[t].name+'(으)로 접수했다. 결과는 내일 아침에 나온다.');return 'ok';
 }
 function hangout(i){
   const m=S.inmates[i];
@@ -216,7 +216,7 @@ function orderWithdrawIfStable(){
   const o=S.order;if(!o||o.state==='done')return;
   const t=S.inmates[o.target];if(t.status!=='stable')return;
   const blocked=o.state==='block';S.rep+=blocked?3:1;o.state='done';
-  say('진단이 맞아 '+t.c.name+'의 이송 사유가 사라졌다. 이송 명령은 철회됐다.');
+  say('정확한 진단으로 '+t.c.name+'의 이송 사유가 사라졌다. 이송 명령은 철회됐다.');
   pushEv(t,'saved',0);addLike(t,blocked?20:10);
 }
 /* 폭주 위험은 한 번에 한 명만: 밤이 되기 전 '오늘 밤 폭주 위험'(불안이 한계 직전)인 수용자는 최대 한 명.
@@ -236,7 +236,7 @@ function injuryEnd(m){
 function burst(m,watched){
   m.bursts++;S.incidents++;S.rep--;
   if(m.bursts>=2){markGone(m,'dead');say('통보: '+m.c.name+' 수용자는 새벽 폭주 뒤 의무실에서 사망했다.');}
-  else{m.unrest=1;if(watched)pushEv(m,'watched',0);say('밤사이 '+m.c.name+'의 괴이가 폭주했다.'+(watched?' 지켜보던 덕에 격벽을 먼저 내렸다.':' 격벽이 늦었고, 당신은 다쳤다.'));}
+  else{m.unrest=1;if(watched)pushEv(m,'watched',0);say('밤사이 '+m.c.name+'의 괴이가 폭주했다.'+(watched?' 지켜보고 있던 덕에 격벽을 먼저 내렸다.':' 격벽이 늦었고, 당신은 다쳤다.'));}
   S.inmates.forEach(o=>{if(o!==m&&present(o))addLike(o,-5);});
   return !watched;
 }
@@ -246,7 +246,7 @@ function endDay(w){
   const wm=S.inmates[w];
   if(wm&&present(wm)){
     let n=0;shuffle(NIGHTSYM).forEach(s=>{if(n<2&&addObs(wm,s,'야간 CCTV'))n++;});
-    say(wm.c.name+'를 밤새 CCTV로 지켜봤다. 관찰 기록 '+n+'줄 추가.');
+    say(jo(wm.c.name,'을','를')+' 밤새 CCTV로 지켜봤다. 관찰 기록 '+n+'줄 추가.');
     if(wm.like>=60)say('CCTV 속 '+jo(wm.c.name,'은','는')+' '+wm.c.CC[1]);
     else if(wm.like>=25)say('CCTV 속 '+jo(wm.c.name,'은','는')+' '+wm.c.CC[0]);
   }
