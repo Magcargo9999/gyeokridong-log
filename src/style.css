@@ -172,3 +172,9 @@ input[type=range]{accent-color:var(--fg);vertical-align:middle;width:120px}
 @media(prefers-reduced-motion:reduce){.tut-hl{animation:none}}
 .nw{white-space:nowrap}
 #top>span{white-space:nowrap}
+.folder.self{border-top:1px dashed var(--line);color:var(--dim);cursor:default}
+.folder.self .fx>span:first-child{color:var(--fg)}
+.memo.own{color:var(--hi);border-bottom:1px solid var(--line);padding-bottom:6px;margin-bottom:4px}
+.epi{margin-top:12px}.epi .ln b{color:var(--hi);font-weight:normal;margin-right:4px}
+input[type=text]{background:var(--bg);color:var(--fg);border:1px solid var(--line);font:inherit;padding:6px 8px}
+input[type=text]:focus{outline:1px solid var(--hi)}

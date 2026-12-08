@@ -1,4 +1,5 @@
-const CFG={days:7,ap:3,startLike:-30,panicAt:3,memoTruth:0.75,officialRight:0.25};
+const CFG={days:7,ap:3,n:4,startLike:-30,panicAt:3,memoTruth:0.75,officialRight:0.25,earlyDay:3,earlyPts:5};
+const NUMK=['','한','두','세','네','다섯','여섯'];
 const S={};
 const rnd=n=>Math.floor(Math.random()*n),pick=a=>a[rnd(a.length)];
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;};
@@ -21,22 +22,28 @@ function popCb(m){const e=m.ev.find(e=>!e.used&&m.like>=e.min);if(!e)return null
 
 function newRun(){
   S.log=[];S.day=1;S.talk=null;S.rumors=[];S.caught=0;
-  const types=shuffle(Object.keys(TYPES)).slice(0,3);
-  S.inmates=shuffle(CAST).slice(0,3).map((c,i)=>{
-    const t=types[i],s0=pick(TYPES[t].sym);
-    let off=t;
-    if(Math.random()>=CFG.officialRight)off=pick(Object.keys(TYPES).filter(k=>k!==t&&TYPES[k].sym.includes(s0)));
-    return {c:c,type:t,official:off,like:CFG.startLike,unrest:0,status:'open',obs:[{sym:s0,has:true,text:pick(OBS[s0].y),src:'입소 소견'}],told:{},recN:0,fixUsed:false,bursts:0,pend:null,stamp:'',q:0,qDay:0,sceneDay:0,acts:0,sceneReady:false,ended:false,mineN:0,ev:[],picks:[]};
-  });
-  {const st=shuffle([1,0,0]);S.inmates.forEach((m,i)=>m.unrest=Math.min(st[i],CFG.panicAt-2));}
-  S.ap=CFG.ap;S.rep=0;S.incidents=0;S.viol=0;S.audited=false;S.order=null;S.phase='day';S.result=null;S.lastRumor=null;S.sel=0;S.evi=[];
-  S.note=[0,1,2].map(()=>({}));S.cand=[0,1,2].map(()=>({}));
   if(!S.memos)S.memos=load('gy2_memos');
   if(!S.dex)S.dex=load('gy2_dex');
   if(!S.arch)S.arch=load('gy2_arch');
   if(!S.hist)S.hist=load('gy2_hist');
   if(!S.score){const v=load('gy2_score');S.score={total:v[0]||0,best:v[1]||0};}
-  say('지하 격리동에 배정됐다. 감사까지 '+CFG.days+'일. 공문: 같은 근무조의 수용자 세 명은 서로 다른 괴이에 씌였다.');
+  if(S.fin===undefined){S.fin=load('gy2_fin')===1;S.mgr=Number(load('gy2_mgr'))||0;const lm=load('gy2_last');S.lastMemo=typeof lm==='string'?lm:'';S.epi=load('gy2_epi');}
+  /* 진상 조각 다섯 개를 모은 다음 판이 마지막 근무 (한 번뿐) */
+  S.final=!S.fin&&S.arch.length>=5;S.replay=S.fin;S.runMgr=S.mgr;S.lastWatch=null;S.memoLeft=false;
+  const N=Math.min(CFG.n,CAST.length,Object.keys(TYPES).length);
+  const types=shuffle(Object.keys(TYPES)).slice(0,N);
+  S.inmates=shuffle(CAST).slice(0,N).map((c,i)=>{
+    const t=types[i],s0=pick(TYPES[t].sym);
+    let off=t;
+    if(Math.random()>=CFG.officialRight)off=pick(Object.keys(TYPES).filter(k=>k!==t&&TYPES[k].sym.includes(s0)));
+    return {c:c,type:t,official:off,like:CFG.startLike,unrest:0,status:'open',obs:[{sym:s0,has:true,text:pick(OBS[s0].y),src:'입소 소견'}],told:{},recN:0,fixUsed:false,bursts:0,pend:null,stamp:'',q:0,qDay:0,sceneDay:0,acts:0,sceneReady:false,ended:false,mineN:0,ev:[],picks:[],leak:false,dv:false,sday:0,first:false};
+  });
+  {const st=shuffle(S.inmates.map((m,i)=>i===0?1:0));S.inmates.forEach((m,i)=>m.unrest=Math.min(st[i],CFG.panicAt-2));}
+  S.ap=CFG.ap;S.rep=0;S.incidents=0;S.viol=0;S.audited=false;S.order=null;S.phase='day';S.result=null;S.lastRumor=null;S.sel=0;S.evi=[];
+  S.note=S.inmates.map(()=>({}));S.cand=S.inmates.map(()=>({}));
+  say('지하 격리동에 배정됐다. 감사까지 '+CFG.days+'일. 공문: 같은 근무조의 수용자 '+NUMK[N]+' 명은 서로 다른 괴이에 씌였다.');
+  if(S.final)say(FINAL.open);
+  if(S.replay)say(FINAL.replay.replace('{후임}',mgrId()).replace('{전임}',mgrId(S.mgr-1)));
 }
 function spend(){if(S.phase!=='day'||S.ap<=0)return false;S.ap--;return true;}
 function cap(m){if(m.status!=='stable')return 24;return [49,74,99,100][m.acts];}
@@ -64,6 +71,14 @@ function nextObs(m,set,src){
   if(!left.length){say(m.c.name+': '+src+'에서 새로 볼 것은 없었다.');return false;}
   addObs(m,pick(left),src);say(m.c.name+'의 관찰 기록이 한 줄 늘었다. ('+src+')');return true;
 }
+/* 낌새: 호감이 0 이상이 된 뒤 첫 면담에서, 아직 기록에 없는 실제 증상 하나가 한 번 드러난다. 근거로는 못 쓴다 */
+function leak(m){
+  if(m.leak||m.status!=='open'||m.like<0)return;
+  m.leak=true;
+  const left=TYPES[m.type].sym.filter(s=>!m.obs.some(o=>o.sym===s));if(!left.length)return;
+  const t=pick(LEAK[pick(left)]);
+  sys('낌새: '+t);say(m.c.name+'에게서 낌새를 느꼈다. "'+t+'" (근거로는 쓸 수 없다)');
+}
 function verifyMemos(m,topic){
   let ch=false;
   S.memos.forEach(k=>{if(k.who===m.c.id&&k.topic===topic&&k.ok===null){k.ok=(m.c[k.kind]===topic);ch=true;say('전임자 메모 확인: "'+memoText(k)+'" '+(k.ok?'맞았다.':'틀렸다.'));}});
@@ -82,6 +97,7 @@ function interview(i,topic){
   const hot=m.status==='open'&&m.unrest>=CFG.panicAt-1;
   face(m,topic===c.mine?(m.mineN>=1?4:1):topic===c.like?(m.like<0?0:2):hot?3:m.like<-15?1:m.like<40?0:2);
   const cb=popCb(m);if(cb)them(m,cb);
+  if(!m.dv){m.dv=true;if(DEJA[c.id]&&S.arch.some(a=>a.id===c.id))them(m,DEJA[c.id]);}
   m.told[topic]=topic===c.mine?'mine':(topic===c.like?'like':'ok');
   if(topic===c.mine){
     them(m,c.M[Math.min(m.mineN,1)]);if(m.mineN===0)pushEv(m,'mine',25);m.mineN++;
@@ -92,6 +108,7 @@ function interview(i,topic){
     else{addLike(m,10);if(m.status==='open'){if(m.like>=-20)nextObs(m,DAYSYM,'면담');else say(jo(c.name,'은','는')+' 속 얘기를 꺼내지 않았다.');}}
   }
   verifyMemos(m,topic);
+  leak(m);
   if(topic!==c.mine)askQ(m,i);
 }
 function answer(k){
@@ -144,9 +161,12 @@ function rumor(x,y){
   const a=S.inmates[x],b=S.inmates[y];
   if(!a||!b||x===y||!present(a)||!present(b)||a.like<0||!spend())return;
   let who=y,sym;const h=TYPES[a.type].habit;
-  if(a.like<25&&Math.random()<0.3)sym=pick(ALLSYM);
-  else if(h==='invent')sym=pick(ALLSYM.filter(q=>!TYPES[b.type].sym.includes(q)));
-  else if(h==='swap'){const z=[0,1,2].find(k=>k!==x&&k!==y);sym=pick(TYPES[S.inmates[z].type].sym);}
+  /* 말버릇은 늘 같은 규칙으로 작동한다. 버릇 없는 괴이는 언제나 사실만 말한다 */
+  if(h==='invent')sym=pick(ALLSYM.filter(q=>!TYPES[b.type].sym.includes(q)));
+  else if(h==='swap'){
+    const by=TYPES[b.type].sym,zs=S.inmates.map((o,k)=>k).filter(k=>k!==x&&k!==y&&TYPES[S.inmates[k].type].sym.some(q=>!by.includes(q)));
+    if(!zs.length)sym=pick(TYPES[b.type].sym);else{const z=pick(zs);sym=pick(TYPES[S.inmates[z].type].sym.filter(q=>!by.includes(q)));}
+  }
   else if(h==='repeat'&&S.lastRumor&&S.lastRumor.about!==x){who=S.lastRumor.about;sym=S.lastRumor.sym;}
   else sym=pick(TYPES[b.type].sym);
   const truth=TYPES[S.inmates[who].type].sym.includes(sym);
@@ -178,18 +198,22 @@ function searchMemo(){
     const k={who:m.c.id,name:m.c.name,kind:kind,topic:topic,ok:null};
     if(m.told[topic])k.ok=(m.c[kind]===topic);
     S.memos.push(k);save('gy2_memos',S.memos);
-    say('서랍에서 전임자 메모를 찾았다. "'+memoText(k)+'"');return;
+    say('서랍에서 전임자 메모를 찾았다. "'+memoText(k)+'"'+(S.arch.length>=3?' 필체가 낯익다.':''));return;
   }
   S.ap++;say('서랍을 뒤졌지만 새 메모는 없었다.');
 }
 function diagnose(i,t,ev){
   const m=S.inmates[i];
   if(!m||m.status!=='open'||!TYPES[t])return 'no';
-  if(!ev||ev.length!==2){say('진단서에는 근거가 되는 관찰 기록 2개를 붙여야 한다.');return 'need';}
-  if(!spend())return 'no';
+  if(!ev||ev.length!==2||ev[0]===ev[1]){say('진단서에는 근거가 되는 관찰 기록 2개를 붙여야 한다.');return 'need';}
   const a=m.obs[ev[0]],b=m.obs[ev[1]];
-  const ok=a&&b&&a.has&&b.has&&a.sym!==b.sym&&TYPES[t].sym.includes(a.sym)&&TYPES[t].sym.includes(b.sym);
-  if(!ok){say('진단서 반려. 첨부한 근거가 '+TYPES[t].name+'의 증상을 뒷받침하지 못한다.');m.stamp='반려';return 'reject';}
+  if(!a||!b||a.sym===b.sym){say('진단서에는 서로 다른 증상의 관찰 기록 2개를 붙여야 한다.');return 'need';}
+  if(!spend())return 'no';
+  /* 근거 규칙: ○ 기록이 하나 이상 있고, 두 줄 모두 고른 괴이와 어긋나지 않을 것 (○는 그 괴이에 있는 증상, ✕는 없는 증상) */
+  const fits=o=>TYPES[t].sym.includes(o.sym)===o.has,tag=o=>SHORT[o.sym]+(o.has?' ○':' ✕');
+  if(!a.has&&!b.has){say('진단서 반려. 근거에 ○ 기록이 하나는 있어야 한다.');m.stamp='반려';return 'reject';}
+  const bad=[a,b].find(o=>!fits(o));
+  if(bad){say('진단서 반려. 「'+tag(bad)+'」는 '+jo(TYPES[t].name,'과','와')+' 맞지 않는다.');m.stamp='반려';return 'reject';}
   m.status='pending';m.pend=t;m.stamp='접수';
   say(m.c.name+'의 진단서를 '+TYPES[t].name+'(으)로 접수했다. 결과는 내일 아침에 나온다.');return 'ok';
 }
@@ -235,7 +259,7 @@ function injuryEnd(m){
 }
 function burst(m,watched){
   m.bursts++;S.incidents++;S.rep--;
-  if(m.bursts>=2){markGone(m,'dead');say('통보: '+m.c.name+' 수용자는 새벽 폭주 뒤 의무실에서 사망했다.');}
+  if(m.bursts>=2){markGone(m,'dead');say('통보: '+m.c.name+' 수용자는 두 번째 폭주 뒤 의무실을 거쳐 심층 격리동으로 이관됐다.');}
   else{m.unrest=1;if(watched)pushEv(m,'watched',0);say('밤사이 '+m.c.name+'의 괴이가 폭주했다.'+(watched?' 지켜보고 있던 덕에 격벽을 먼저 내렸다.':' 격벽이 늦었고, 당신은 다쳤다.'));}
   S.inmates.forEach(o=>{if(o!==m&&present(o))addLike(o,-5);});
   return !watched;
@@ -243,8 +267,9 @@ function burst(m,watched){
 function endDay(w){
   if(S.phase==='over')return;
   S.phase='day';let hurt=false;
-  const wm=S.inmates[w];
-  if(wm&&present(wm)){
+  const wm=S.inmates[w],lastNight=S.final&&S.day===CFG.days;
+  if(lastNight){S.lastWatch=wm&&present(wm)?wm.c.id:null;say(S.lastWatch?'마지막 밤, '+jo(wm.c.name,'을','를')+' 지켜봤다. '+LASTNIGHT[wm.c.id]:FINAL.none);}
+  else if(wm&&present(wm)){
     let n=0;shuffle(NIGHTSYM).forEach(s=>{if(n<2&&addObs(wm,s,'야간 CCTV'))n++;});
     say(jo(wm.c.name,'을','를')+' 밤새 CCTV로 지켜봤다. 관찰 기록 '+n+'줄 추가.');
     if(wm.like>=60)say('CCTV 속 '+jo(wm.c.name,'은','는')+' '+wm.c.CC[1]);
@@ -259,7 +284,7 @@ function endDay(w){
   S.inmates.forEach((m,i)=>{
     if(m.status!=='pending')return;
     if(m.pend===m.type){
-      m.status='stable';m.unrest=0;S.rep+=2;m.stamp='안정';
+      m.status='stable';m.unrest=0;S.rep+=2;m.stamp='안정';m.sday=S.day+1;m.first=!m.fixUsed;
       if(!S.dex.includes(m.type)){S.dex.push(m.type);save('gy2_dex',S.dex);}
       say('아침 보고: '+m.c.name+'의 발작이 멎었다. 진단이 맞았다. '+TYPES[m.type].name+'의 기록이 도감에 올라갔다.');
       pushEv(m,'dx',0);addLike(m,40);revealRumors(i);
@@ -287,6 +312,7 @@ function endDay(w){
   }
   if(S.viol>=5){checkViol();return;}
   if(S.day>CFG.days){finish();return;}
+  if(S.final&&S.day===CFG.days){S.inmates.forEach(m=>{if(m.status==='open')m.unrest=0;});say(FINAL.day7);}
   S.ap=Math.max(1,CFG.ap-(hurt?1:0));
   if(S.viol>=3&&!S.audited){S.audited=true;S.ap=0;say('감사가 나왔다. 오늘은 조사에 응하느라 아무 행동도 할 수 없다.');}
   else say('근무 '+S.day+'일차.'+(hurt?' 부상으로 행동이 하나 줄었다.':''));
@@ -305,13 +331,36 @@ function finish(){
   const routes=S.inmates.filter(m=>present(m)&&m.like>=50).length,acts=S.inmates.reduce((a,m)=>a+m.acts,0);
   const likeSum=S.inmates.filter(present).reduce((a,m)=>a+m.like,0);
   const bad=S.incidents+dead*2+gone;
-  const g=[['진단',st>=3?4:st===2?3:st===1?2:0],['사고',bad===0?4:bad===1?3:bad===2?2:bad===3?1:0],['규정',S.viol===0?4:S.viol===1?3:S.viol===2?2:S.viol<5?1:0],['신뢰',routes>=2?4:routes===1?3:likeSum>0?2:1],['사연',acts>=5?4:acts>=3?3:acts>=1?2:1]];
+  const N=S.inmates.length;
+  const g=[['진단',st>=N?4:Math.max(0,4-(N-st))],['사고',bad===0?4:bad===1?3:bad===2?2:bad===3?1:0],['규정',S.viol===0?4:S.viol===1?3:S.viol===2?2:S.viol<5?1:0],['신뢰',routes>=2?4:routes===1?3:likeSum>0?2:1],['사연',acts>=5?4:acts>=3?3:acts>=1?2:1]];
   const avg=g.reduce((a,x)=>a+x[1],0)/5,L=['D','C','B','A','S'];
   S.result={rows:g.map(x=>[x[0],L[x[1]]]),grade:avg>=3.5?'S':avg>=2.8?'A':avg>=2?'B':avg>=1.2?'C':'D',gone:gone,dead:dead,stable:st,ended:S.inmates.filter(m=>m.ended).map(m=>m.c.name)};
   S.phase='over';S.ap=0;say('근무 평가서가 나왔다.');
-  const pts=g.reduce((a,x)=>a+x[1],0)*5,before=rankOf(S.score.total);
+  /* 조기 진단: 첫 진단에 맞혀 3일차 아침까지 안정시킨 수용자 한 명당 +5 */
+  const early=S.inmates.filter(m=>m.status==='stable'&&m.first&&m.sday>0&&m.sday<=CFG.earlyDay);
+  S.result.early=early.map(m=>m.c.name);S.result.bonus=early.length*CFG.earlyPts;
+  const pts=g.reduce((a,x)=>a+x[1],0)*5+S.result.bonus,before=rankOf(S.score.total);
   S.result.pts=pts;S.result.newBest=pts>S.score.best;S.score.total+=pts;S.score.best=Math.max(S.score.best,pts);save('gy2_score',[S.score.total,S.score.best]);
   const after=rankOf(S.score.total);S.result.rankUp=after!==before?[before,after]:null;
   S.hist.push(S.result.grade);if(S.hist.length>30)S.hist.shift();save('gy2_hist',S.hist);
+  if(S.final)finalEpilogue();
+}
+/* 마지막 근무의 끝: 퇴소 기록 한 장. 안정시킨 사람만 나가고, 지켜본 사람이 나갔고 세 명 이상을 내보냈으면 약속의 장면이 붙는다 */
+function mgrId(k){return 'M-'+String((k===undefined?S.mgr:k)+1).padStart(2,'0');}
+function finalEpilogue(){
+  const rows=CAST.map(c=>{const m=S.inmates.find(x=>x.c.id===c.id);
+    return {id:c.id,name:c.name,t:!m?FINAL.absent:m.status==='stable'?EPI[c.id]:FINAL.gone,out:!!m&&m.status==='stable'};});
+  const outN=rows.filter(r=>r.out).length,lw=rows.find(r=>r.id===S.lastWatch);
+  const promise=outN>=3&&lw&&lw.out?PROMISE[lw.id]:null;
+  const lwm=S.inmates.find(x=>x.c.id===S.lastWatch);
+  S.epi={rows:rows,promise:promise,from:mgrId(),to:mgrId(S.mgr+1),kind:promise?'약속':'기록',night:lwm?lwm.c.name+'. '+LASTNIGHT[lwm.c.id]:FINAL.none};
+  S.result.epi=S.epi;
+  S.fin=true;S.mgr++;save('gy2_fin',1);save('gy2_mgr',S.mgr);save('gy2_epi',S.epi);
+  say('관리관 '+S.epi.from+' 교체. 후임 '+S.epi.to+' 배정.');
+}
+function leaveMemo(t){
+  t=String(t||'').replace(/\s+/g,' ').trim().slice(0,60);
+  if(!t||!S.result||!S.result.epi||S.memoLeft)return false;
+  S.lastMemo=t;S.memoLeft=true;save('gy2_last',t);say(FINAL.memoDone);return true;
 }
 

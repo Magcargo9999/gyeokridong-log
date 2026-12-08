@@ -23,7 +23,7 @@ function ttScale(){
 function ttBootLines(){
   const miss=Object.keys(TYPES).filter(t=>!S.dex.includes(t)).length,n=S.arch.length;
   return [['격리동 관제 단말','v3.2'],['전원','정상'],['CCTV 회선','5/6'],['녹음 장치','대기'],
-    ['편람','미상 '+miss+'건'],['진상 기록',n>=5?'열람 가능':n+'/5'],['근무자 인증',S.hist.length?rankOf(S.score.total)+' · '+(S.hist.length+1)+'회차':'신규 배정']];
+    ['편람','미상 '+miss+'건'],['진상 기록',n>=5?'열람 가능':n+'/5'],['근무자 인증',S.hist.length?rankOf(S.score.total)+' · '+(S.hist.length+1)+'회차':'신규 배정'],['관리관 번호',mgrId()+(S.mgr?' · 전임 '+mgrId(S.mgr-1)+' 교체됨':'')]].concat(S.final?[['공문','관리관 교체 예정']]:[]).concat(S.fin?[['교육 과정','전임 근무 기록 재현']]:[]);
 }
 function ttBoot(){
   TT.stage='boot';renderTitle();
@@ -71,7 +71,7 @@ function titleAct(a){
   sfx('click',{v:0.45});
   if(a==='t_start'){
     sfx('door',{v:0.8,at:0.05});ttClear();TT.stage='go';
-    const el=document.getElementById('title');el.innerHTML='<div class="t-go"><div class="t-name" style="font-size:22px">근무 1일차</div><div class="d">수용자 '+S.inmates.length+'명 배정 · '+S.inmates.map(m=>(PID[m.c.id]||'')+' '+m.c.name).join(', ')+'</div></div>';
+    const el=document.getElementById('title');el.innerHTML='<div class="t-go"><div class="t-name" style="font-size:22px">'+(S.final?'마지막 근무':S.fin?'근무 기록 재현 · 1일차':'근무 1일차')+'</div><div class="d">수용자 '+S.inmates.length+'명 배정 · '+S.inmates.map(m=>(PID[m.c.id]||'')+' '+m.c.name).join(', ')+'</div></div>';
     ttLater(()=>{TT.on=false;el.className='';el.innerHTML='';render();if(typeof humMood==='function')humMood();if(!tutSeen())tutStart();},1400);return;
   }
   if(a==='t_arch'){TT.modal='arch';sfx('paper1',{v:0.6});}

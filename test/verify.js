@@ -4,6 +4,7 @@ const code=html.split('<script>').pop().split('</script>')[0];
 const mod={exports:{}};new Function('module',code)(mod);
 const G=mod.exports,S=G.S,T=Object.keys(G.TOPICS),TY=Object.keys(G.TYPES);
 const r=n=>Math.floor(Math.random()*n);
+const N=()=>S.inmates.length;
 function RW(){const rk=G.riskOf();return rk?S.inmates.indexOf(rk):-1;}
 // 1) 데이터 무결성
 for(const c of G.CAST){
@@ -21,10 +22,10 @@ function randomRun(){
   while(S.phase!=='over'&&g++<3000){
     if(S.order&&S.order.state!=='done'&&Math.random()<0.3)G.orderChoose(['comply','block','delay'][r(3)]);
     if(S.talk&&S.talk.choices.length&&Math.random()<0.7){if(S.talk.kind==='q')G.answer(r(3));else G.sceneChoice(r(2));continue;}
-    if(Math.random()<0.2){G.playScene(r(3));continue;}
-    if(S.ap<=0||Math.random()<0.06){G.endDay(r(4)-1);continue;}
-    const i=r(3),a=r(7);
-    if(a===0)G.interview(i,T[r(4)]);else if(a===1)G.record(i);else if(a===2)G.rumor(r(3),i);
+    if(Math.random()<0.2){G.playScene(r(N()));continue;}
+    if(S.ap<=0||Math.random()<0.06){G.endDay(r(N()+1)-1);continue;}
+    const i=r(N()),a=r(7);
+    if(a===0)G.interview(i,T[r(4)]);else if(a===1)G.record(i);else if(a===2)G.rumor(r(N()),i);
     else if(a===3)G.searchMemo();else if(a===4){const m=S.inmates[i],n=m.obs.length;G.diagnose(i,TY[r(6)],n>=2?[r(n),r(n)]:[]);}
     else if(a===5)G.hangout(i);else G.markRumor(r(Math.max(1,S.rumors.length)));
     if(S.ap<0)throw new Error('negative ap');
@@ -58,7 +59,7 @@ console.log('regression delay+correct dx: '+regress+'/'+tries+' stayed stable');
 // 4) 유대 봇: 세 명 진단 후 남는 행동을 한 명에게 몰아줌. 좋은 대답/좋은 선택만
 function goodAns(m){const q=m.c.Q[m.q];return q.a.findIndex(a=>a[1]>0);}
 function bondRun(){
-  G.newRun();let g=0;const fav=r(3);
+  G.newRun();let g=0;const fav=r(N());
   while(S.phase!=='over'&&g++<800){
     if(S.order&&S.order.state==='new')G.orderChoose('block');
     if(S.talk&&S.talk.choices.length){const m=S.inmates[S.talk.i];if(S.talk.kind==='q')G.answer(goodAns(m));else G.sceneChoice(m.c.A[m.acts].c.findIndex(c=>c[1]));continue;}
@@ -76,11 +77,11 @@ function bondRun(){
     if(!G.present(f)){G.endDay(RW());continue;}
     if(f.status==='stable'&&f.told[f.c.like]&&Math.random()<0.5)G.hangout(fav);else G.interview(fav,f.c.like);
   }
-  const f=S.inmates[fav];return {ended:f.ended,acts:f.acts,like:f.like,stable:S.result.stable};
+  const f=S.inmates[fav];return {ended:f.ended,acts:f.acts,like:f.like,stable:S.result.stable,n:N()};
 }
-let end=0,acts=[0,0,0,0],st3=0;
-for(let k=0;k<2000;k++){const x=bondRun();if(x.ended)end++;acts[x.acts]++;if(x.stable===3)st3++;}
-console.log('bond bot 2000: ending reached '+end+', acts dist(0..3) '+acts.join(',')+', all3 stable '+st3);
+let end=0,acts=[0,0,0,0],stAll=0;
+for(let k=0;k<2000;k++){const x=bondRun();if(x.ended)end++;acts[x.acts]++;if(x.stable===x.n)stAll++;}
+console.log('bond bot 2000: ending reached '+end+', acts dist(0..3) '+acts.join(',')+', all stable '+stAll);
 // 5) 그림 데이터 무결성: 인물마다 증명사진·표정 6종·컬러 얼굴 4종·CCTV, 번호와 CCTV 위치
 const artTxt=html.split('<script>window.ART=')[1].split(';</script>')[0];
 const ART=JSON.parse(artTxt);
@@ -115,10 +116,10 @@ for(let k=0;k<1500;k++){
   while(S.phase!=='over'&&g++<3000){
     if(S.order&&S.order.state!=='done'&&Math.random()<0.3)G.orderChoose(['comply','block','delay'][r(3)]);
     if(S.talk&&S.talk.choices.length&&Math.random()<0.7){if(S.talk.kind==='q')G.answer(r(3));else G.sceneChoice(r(2));checkFace();continue;}
-    if(Math.random()<0.15){const i=r(3);S.inmates[i].sceneReady=S.inmates[i].sceneReady||Math.random()<0.3;G.playScene(i);checkFace();continue;}
-    if(S.ap<=0||Math.random()<0.06){G.endDay(r(4)-1);continue;}
-    const i=r(3),a=r(4);
-    if(a===0)G.interview(i,T[r(4)]);else if(a===1)G.rumor(r(3),i);else if(a===2)G.hangout(i);else G.record(i);
+    if(Math.random()<0.15){const i=r(N());S.inmates[i].sceneReady=S.inmates[i].sceneReady||Math.random()<0.3;G.playScene(i);checkFace();continue;}
+    if(S.ap<=0||Math.random()<0.06){G.endDay(r(N()+1)-1);continue;}
+    const i=r(N()),a=r(4);
+    if(a===0)G.interview(i,T[r(4)]);else if(a===1)G.rumor(r(N()),i);else if(a===2)G.hangout(i);else G.record(i);
     checkFace();
   }
 }
@@ -140,16 +141,100 @@ let fWatch=0,fSkip=0,runsW=0,risky=0;
 for(let k=0;k<2000;k++){G.newRun();let g=0;const watchRisk=k%2===0;
   while(S.phase!=='over'&&g++<500){
     const n=S.inmates.filter(m=>m.status==='open'&&G.present(m)&&m.unrest>=G.CFG.panicAt-1).length;if(n>1)throw new Error('위험한 방이 '+n+'개');
-    if(S.ap>0&&Math.random()<0.7){const i=r(3);const a=r(3);if(a===0)G.interview(i,T[r(4)]);else if(a===1)G.record(i);else{const m=S.inmates[i];if(m.status==='open'&&m.obs.length>=2){S.sel=i;S.evi=[0,1];G.diagnose(i,Object.keys(G.TYPES)[r(6)],[0,1]);}}continue;}
+    if(S.ap>0&&Math.random()<0.7){const i=r(N());const a=r(3);if(a===0)G.interview(i,T[r(4)]);else if(a===1)G.record(i);else{const m=S.inmates[i];if(m.status==='open'&&m.obs.length>=2){S.sel=i;S.evi=[0,1];G.diagnose(i,Object.keys(G.TYPES)[r(6)],[0,1]);}}continue;}
     const rk=G.riskOf();if(rk)risky++;
-    G.endDay(watchRisk?(rk?S.inmates.indexOf(rk):r(3)):(rk?(S.inmates.indexOf(rk)+1)%3:r(3)));
+    G.endDay(watchRisk?(rk?S.inmates.indexOf(rk):r(N())):(rk?(S.inmates.indexOf(rk)+1)%N():r(N())));
   }
   if(S.result&&S.result.injured){if(watchRisk)fWatch++;else fSkip++;}
 }
 if(fWatch)throw new Error('위험한 방을 지켜봤는데 F '+fWatch);
 console.log('risk OK: 위험한 밤 '+risky+'번, 지켜본 쪽 F 0, 안 본 쪽 F '+fSkip+'/1000');
 // 8) 인사 기록: 한 판 점수 0~100, 누적은 그만큼 늘고, 최고는 줄지 않는다
+const PMAX=100+G.CFG.n*G.CFG.earlyPts;
 for(let k=0;k<200;k++){G.newRun();const t0=S.score.total,b0=S.score.best;G.finish();const p=S.result.pts;
-  if(!(p>=0&&p<=100&&p%5===0))throw new Error('점수 범위 '+p);if(S.score.total!==t0+p)throw new Error('누적 오류');if(S.score.best<b0||S.score.best<p)throw new Error('최고 오류');}
+  if(!(p>=0&&p<=PMAX&&p%5===0))throw new Error('점수 범위 '+p);if(S.score.total!==t0+p)throw new Error('누적 오류');if(S.score.best<b0||S.score.best<p)throw new Error('최고 오류');}
 console.log('score OK: 누적 '+S.score.total+', 최고 '+S.score.best+', 직급 '+G.rankOf(S.score.total));
+
+
+// 10) 4명 판 기본
+for(let k=0;k<300;k++){G.newRun();if(N()!==G.CFG.n)throw new Error('인원 '+N());
+  if(new Set(S.inmates.map(m=>m.type)).size!==N())throw new Error('괴이 중복');
+  if(new Set(S.inmates.map(m=>m.c.id)).size!==N())throw new Error('인물 중복');
+  if(S.inmates.filter(m=>m.unrest===1).length!==1)throw new Error('시작 불안');
+  if(S.note.length!==N()||S.cand.length!==N())throw new Error('수첩 크기');}
+console.log('four OK: 한 판 '+G.CFG.n+'명, 괴이·인물 중복 없음');
+// 11) 소문: 무작위 거짓말 없이 말버릇 규칙대로만
+const H={null:0,invent:0,swap:0,repeat:0};
+for(let k=0;k<3000;k++){G.newRun();S.inmates.forEach(m=>m.like=10);
+  for(let q=0;q<6;q++){S.ap=3;const x=r(N());let y=r(N());if(y===x)y=(y+1)%N();
+    const before=S.lastRumor?{...S.lastRumor}:null,len=S.rumors.length;G.rumor(x,y);const R=S.rumors[len];if(!R)throw new Error('소문 없음');
+    const h=G.TYPES[S.inmates[x].type].habit,bt=G.TYPES[S.inmates[y].type].sym;H[h]++;
+    if(h===null){if(R.about!==y||!R.truth)throw new Error('버릇 없는데 거짓');}
+    else if(h==='invent'){if(R.about!==y||R.truth)throw new Error('거울귀가 사실을 말함');}
+    else if(h==='swap'){if(R.about!==y||R.truth)throw new Error('긴그림자가 사실을 말함');
+      if(!S.inmates.some((o,k2)=>k2!==x&&k2!==y&&G.TYPES[o.type].sym.includes(R.sym)))throw new Error('긴그림자: 제3자에게도 없는 증상');}
+    else if(h==='repeat'){if(before&&before.about!==x){if(R.about!==before.about||R.sym!==before.sym)throw new Error('메아리가 복창하지 않음');}
+      else if(R.about!==y||!R.truth)throw new Error('메아리 기본값이 거짓');}
+  }}
+console.log('rumor OK: 규칙 위반 0 '+JSON.stringify(H));
+// 12) 진단서 근거: ○ 하나 이상 + 두 줄 모두 괴이와 맞을 때만 접수
+let acc=0,rej=0;
+for(let k=0;k<3000;k++){G.newRun();const m=S.inmates[0];
+  ['1','2','3','4','5','6'].forEach(s0=>{if(!m.obs.some(o=>o.sym===s0))m.obs.push({sym:s0,has:G.TYPES[m.type].sym.includes(s0),text:'t',src:'t'});});
+  const a=r(6),b=(a+1+r(5))%6,t=TY[r(6)],oa=m.obs[a],ob=m.obs[b];
+  const fit=o=>G.TYPES[t].sym.includes(o.sym)===o.has,want=(oa.has||ob.has)&&fit(oa)&&fit(ob);
+  S.ap=3;const res=G.diagnose(0,t,[a,b]);
+  if(want!==(res==='ok'))throw new Error('근거 판정 오류 '+t+' '+oa.sym+oa.has+' '+ob.sym+ob.has+' → '+res);
+  if(res==='ok')acc++;else rej++;
+  S.ap=3;if(G.diagnose(1,TY[0],[0,0])!=='need')throw new Error('같은 줄 두 번이 통과');}
+console.log('evidence OK: 접수 '+acc+', 반려 '+rej);
+// 13) 낌새: 실제로 가진, 아직 기록 안 된 증상만, 한 판에 한 번
+let leaks=0;
+for(let k=0;k<3000;k++){G.newRun();const m=S.inmates[r(N())],i=S.inmates.indexOf(m);m.like=-5;
+  for(let q=0;q<4;q++){S.ap=3;const before=m.obs.map(o=>o.sym);const log0=S.log.length;G.interview(i,m.c.like);
+    const L=S.log.slice(0,S.log.length-log0).find(t=>t.includes('낌새'));
+    if(L){leaks++;if(m.like<0)throw new Error('호감 0 미만에서 낌새');
+      const hit=Object.entries(GL()).filter(([s0,arr])=>arr.some(t=>L.includes(t)));
+      if(hit.length!==1)throw new Error('낌새 문장 매칭 '+hit.length);const s0=hit[0][0];
+      if(!G.TYPES[m.type].sym.includes(s0))throw new Error('가짜 낌새');if(before.includes(s0))throw new Error('이미 아는 증상의 낌새');}
+  }
+  if(S.log.filter(t=>t.includes('낌새')).length>1)throw new Error('낌새가 두 번');}
+function GL(){return new Function(code.split('const LEAK=')[1].split(';')[0].replace(/^/,'return '))();}
+console.log('leak OK: '+leaks+'번, 모두 실제 증상');
+// 14) 조기 진단: 첫 진단 정답 + 3일차 아침까지 안정 → 한 명당 +5
+for(let k=0;k<500;k++){G.newRun();
+  const plan=S.inmates.map(()=>r(4));// 0:1일차 진단 1:2일차 2:4일차 3:안 함
+  for(let d=1;d<=G.CFG.days&&S.phase!=='over';d++){
+    S.inmates.forEach((m,i)=>{if(m.status!=='open')return;const day=[1,2,4,99][plan[i]];if(d!==day)return;
+      for(const s0 of G.TYPES[m.type].sym)if(!m.obs.some(o=>o.sym===s0))m.obs.push({sym:s0,has:true,text:'t',src:'t'});
+      const ys=m.obs.map((o,j)=>[o,j]).filter(x=>x[0].has&&G.TYPES[m.type].sym.includes(x[0].sym));S.ap=3;G.diagnose(i,m.type,[ys[0][1],ys[1][1]]);});
+    S.inmates.forEach(m=>{if(m.status==='open')m.unrest=0;});G.endDay(RW());}
+  if(S.phase!=='over')G.finish();
+  const exp=S.inmates.filter((m,i)=>plan[i]<=1&&m.status==='stable').length*G.CFG.earlyPts;
+  if(S.result.bonus!==exp)throw new Error('조기 진단 '+S.result.bonus+' 기대 '+exp);}
+console.log('early OK: 1~2일차 첫 진단 정답만 가산');
+// 15) 마지막 근무: 진상 다섯 조각 다음 판 한 번, 마지막 밤 폭주 없음, 퇴소 기록, 메모 한 번, 관리관 번호 교체
+for(let k=0;k<300;k++){
+  S.arch=G.CAST.map(c=>({id:c.id,picks:[]}));S.fin=false;S.mgr=0;S.lastMemo='';
+  G.newRun();if(!S.final)throw new Error('마지막 근무가 안 열림');
+  const watch=r(N()+1)-1,stableAll=k%3===0;
+  let g=0;while(S.phase!=='over'&&g++<50){
+    if(S.day===G.CFG.days){if(G.riskOf())throw new Error('마지막 밤 폭주 위험');
+      if(stableAll)S.inmates.forEach(m=>{if(m.status==='open'){m.status='stable';}});
+      G.endDay(watch);break;}
+    S.inmates.forEach(m=>{if(m.status==='open')m.unrest=0;});G.endDay(RW());}
+  if(S.phase!=='over'||!S.result.epi)throw new Error('퇴소 기록 없음');
+  const e=S.result.epi;if(e.rows.length!==G.CAST.length)throw new Error('퇴소 기록 인원');
+  e.rows.forEach(x=>{const m=S.inmates.find(y=>y.c.id===x.id);if(!m&&!x.t.includes('없었다'))throw new Error('빠진 사람 문구');if(m&&(m.status==='stable')!==x.out)throw new Error('퇴소 판정');});
+  const lw=watch>=0?S.inmates[watch].c.id:null,outN=e.rows.filter(x=>x.out).length;
+  if(!!e.promise!==(outN>=3&&!!lw&&e.rows.find(x=>x.id===lw).out))throw new Error('약속의 결말 조건');
+  if(!S.fin||S.mgr!==1||e.from!=='M-01'||e.to!=='M-02')throw new Error('관리관 교체');
+  if(!G.leaveMemo('  다음 사람에게  ')||S.lastMemo!=='다음 사람에게'||G.leaveMemo('두 번째'))throw new Error('메모');
+  G.newRun();if(S.final)throw new Error('마지막 근무가 반복됨');
+  if(!S.replay||!S.log.some(t=>t.includes('재현')))throw new Error('재현 모드 아님');
+  if(S.inmates.some(m=>m.status!=='open'))throw new Error('새 판 상태');
+}
+console.log('final OK: 마지막 근무 300번, 퇴소 기록·약속 조건·메모·교체 확인');
+// 16) 사망 문구 없음
+if(/사망/.test(code))throw new Error('사망 문구가 남아 있음');
 console.log('ALL PASSED');
