@@ -9,7 +9,7 @@
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>격리동 근무일지 v.0.11</title>
+<title>격리동 근무일지 v.0.12</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@latest/dist/galmuri.css">
 <style>
 :root{--bg:#070B0D;--panel:#0E171A;--panel2:#15232A;--line:#27404A;--dim:#4F7682;--fg:#9FC4CF;--hi:#D9EEF2;--red:#C8302A;--red2:#5A1612}
@@ -36,8 +36,8 @@ button:focus-visible{outline:2px solid var(--hi);outline-offset:1px}
 #bot button.on{background:var(--panel2);color:var(--hi);border-color:var(--hi)}
 .sheet{position:absolute;left:208px;right:360px;top:0;bottom:0;z-index:5;display:none}
 .sheet.on{display:flex}
-.pip{display:inline-block;width:9px;height:9px;border:1px solid var(--fg);margin-right:3px;vertical-align:middle}
-.pip.on{background:var(--fg)}
+.pip{display:inline-block;width:9px;height:9px;border:1px solid var(--line);background:#000;margin-right:3px;vertical-align:middle}
+.pip.on{background:var(--fg);border-color:var(--fg)}
 .folder{display:flex;gap:8px;align-items:center;width:100%;padding:6px 8px;border-bottom:1px solid var(--line);position:relative}
 .folder .th{width:32px;height:32px;flex:none;border:1px solid var(--line);image-rendering:auto}
 .folder .fx{flex:1;min-width:0}
@@ -821,7 +821,7 @@ function talkName(n){const i=S.inmates.findIndex(x=>x.c.name===n);return i<0?n:n
 const WAVE='▁▃▅▂ 거기 누구야 ▂▅▃▁ 문 닫아 ▁▂▅▃ 아니야 그건 내가 ▃▁▂▅ 불 꺼 ▅▂▁▃ ';
 function render(){
   const day=Math.min(S.day,CFG.days);
-  let pips='';for(let k=0;k<CFG.ap;k++)pips+='<span class="pip on"></span>';
+  let pips='';for(let k=0;k<CFG.ap;k++)pips+='<span class="pip'+(k<S.ap&&S.phase==='day'?' on':'')+'"></span>';
   const o=S.order,oOpen=o&&o.state!=='done'&&S.phase!=='over';
   let T='<span>근무 <span class="n">'+day+'</span>/'+CFG.days+'</span><span>행동 '+pips+'</span><span>평판 '+S.rep+'  사고 '+S.incidents+'  <span class="'+(S.viol?'r':'')+'">위반 '+S.viol+'</span></span><span class="sp"></span>';
   if(oOpen)T+='<button class="bt red" data-act="sheet" data-s="order">공문 1</button>';

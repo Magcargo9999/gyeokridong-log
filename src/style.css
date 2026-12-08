@@ -22,8 +22,8 @@ button:focus-visible{outline:2px solid var(--hi);outline-offset:1px}
 #bot button.on{background:var(--panel2);color:var(--hi);border-color:var(--hi)}
 .sheet{position:absolute;left:208px;right:360px;top:0;bottom:0;z-index:5;display:none}
 .sheet.on{display:flex}
-.pip{display:inline-block;width:9px;height:9px;border:1px solid var(--fg);margin-right:3px;vertical-align:middle}
-.pip.on{background:var(--fg)}
+.pip{display:inline-block;width:9px;height:9px;border:1px solid var(--line);background:#000;margin-right:3px;vertical-align:middle}
+.pip.on{background:var(--fg);border-color:var(--fg)}
 .folder{display:flex;gap:8px;align-items:center;width:100%;padding:6px 8px;border-bottom:1px solid var(--line);position:relative}
 .folder .th{width:32px;height:32px;flex:none;border:1px solid var(--line);image-rendering:auto}
 .folder .fx{flex:1;min-width:0}
