@@ -23,7 +23,7 @@ function ttScale(){
 function ttBootLines(){
   const miss=Object.keys(TYPES).filter(t=>!S.dex.includes(t)).length,n=S.arch.length;
   return [['격리동 관제 단말','v3.2'],['전원','정상'],['CCTV 회선','5/6'],['녹음 장치','대기'],
-    ['편람','미상 '+miss+'건'],['진상 기록',n>=5?'열람 가능':n+'/5'],['근무자 인증',S.hist.length?'확인 · 근무 '+(S.hist.length+1)+'회차':'신규 배정']];
+    ['편람','미상 '+miss+'건'],['진상 기록',n>=5?'열람 가능':n+'/5'],['근무자 인증',S.hist.length?rankOf(S.score.total)+' · '+(S.hist.length+1)+'회차':'신규 배정']];
 }
 function ttBoot(){
   TT.stage='boot';renderTitle();
@@ -60,7 +60,7 @@ function renderTitle(){
   H+='<div class="t-side"><div class="t-name">격리동<br>근무일지</div><div class="d">관리관 근무 단말</div>'+
     '<div class="t-menu"><button class="bt" data-act="t_start">[근무 시작]</button><button class="bt" data-act="t_arch">[기록철 열람]</button><button class="bt" data-act="t_cfg">[설정]</button></div></div></div>';
   H+='<div class="t-foot"><span>진상 조각 '+[0,1,2,3,4].map(k=>'<span class="frag'+(k<n?' on':'')+'"></span>').join('')+' '+n+'/5</span>'+
-    '<span class="d">'+(S.hist.length?'지난 근무 '+S.hist.length+'회 · 최근 평가 '+last:'첫 근무')+'</span><span class="sp"></span><span id="t_clock" class="d"></span></div>';
+    '<span>'+rankOf(S.score.total)+'</span><span class="d">'+(S.hist.length?'누적 '+S.score.total+'점 · 최고 '+S.score.best+'점 · 근무 '+S.hist.length+'회 · 최근 평가 '+last:'첫 근무')+'</span><span class="sp"></span><span id="t_clock" class="d"></span></div>';
   if(TT.modal==='arch')H+='<div class="t-modal win">'+renderArch()+'<div class="b" style="flex:none"><button class="bt" data-act="t_close">[닫기]</button></div></div>';
   if(TT.modal==='cfg')H+='<div class="t-modal win" style="height:auto"><div class="t">『설정』</div><div class="b"><div>전체 <input type="range" id="t_vol" min="0" max="1" step="0.05" value="'+SND.vol+'" aria-label="전체 음량"></div><div>음악 <input type="range" id="t_bgm" min="0" max="1" step="0.05" value="'+SND.bgm+'" aria-label="음악 음량"></div><div>배경 웅웅거림 <input type="range" id="t_hum" min="0" max="1" step="0.05" value="'+SND.hum+'" aria-label="배경 음량"></div><div style="margin-top:6px"><button class="bt" data-act="t_snd">['+(SND.on?'소리 켜짐':'소리 꺼짐')+']</button></div><div class="d" style="margin-top:8px">하루 행동, 일수 같은 근무 규칙은 근무 화면의 설정 탭에서 바꿉니다.</div><div style="margin-top:10px"><button class="bt" data-act="t_close">[닫기]</button></div></div></div>';
   el.innerHTML=H;ttClock();

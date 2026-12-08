@@ -161,3 +161,5 @@ input[type=range]{accent-color:var(--fg);vertical-align:middle;width:120px}
 .tcam .lb{position:absolute;font-size:12px;line-height:14px;padding:1px 4px;background:var(--bg);color:var(--hi);white-space:nowrap}
 .tcam .tl{left:6px;top:6px}.tcam .tr{right:6px;top:6px}.tcam .bl{left:6px;bottom:6px}.tcam .rec{color:var(--red)}
 .tcam.stare .bl{visibility:hidden}
+.rec-box{margin-top:12px;padding:8px 10px;border:1px solid var(--line);background:var(--panel2)}
+.rec-box .t2{color:var(--dim);margin-bottom:2px}

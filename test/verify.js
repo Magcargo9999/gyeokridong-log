@@ -134,4 +134,8 @@ for(let k=0;k<300;k++){
   prevMemo=S.memos.length;prevDex=S.dex.length;prevArch=S.arch.length;
 }
 console.log('carry-over OK: 메모 '+S.memos.length+', 도감 '+S.dex.length+', 기록철 '+S.arch.length);
+// 8) 인사 기록: 한 판 점수 0~100, 누적은 그만큼 늘고, 최고는 줄지 않는다
+for(let k=0;k<200;k++){G.newRun();const t0=S.score.total,b0=S.score.best;G.finish();const p=S.result.pts;
+  if(!(p>=0&&p<=100&&p%5===0))throw new Error('점수 범위 '+p);if(S.score.total!==t0+p)throw new Error('누적 오류');if(S.score.best<b0||S.score.best<p)throw new Error('최고 오류');}
+console.log('score OK: 누적 '+S.score.total+', 최고 '+S.score.best+', 직급 '+G.rankOf(S.score.total));
 console.log('ALL PASSED');

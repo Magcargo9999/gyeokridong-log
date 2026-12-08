@@ -34,6 +34,7 @@ function newRun(){
   if(!S.dex)S.dex=load('gy2_dex');
   if(!S.arch)S.arch=load('gy2_arch');
   if(!S.hist)S.hist=load('gy2_hist');
+  if(!S.score){const v=load('gy2_score');S.score={total:v[0]||0,best:v[1]||0};}
   say('지하 격리동에 배정됐다. 감사까지 '+CFG.days+'일. 공문: 같은 근무조의 수용자 세 명은 서로 다른 괴이에 씌였다.');
 }
 function spend(){if(S.phase!=='day'||S.ap<=0)return false;S.ap--;return true;}
@@ -274,6 +275,10 @@ function endDay(w){
   if(S.viol>=3&&!S.audited){S.audited=true;S.ap=0;say('감사가 나왔다. 오늘은 조사에 응하느라 아무 행동도 할 수 없다.');}
   else say('근무 '+S.day+'일차.'+(hurt?' 부상으로 행동이 하나 줄었다.':''));
 }
+/* 인사 기록: 평가서 5개 항목(S=4 … D=0)을 더해 5를 곱한 값이 한 판 점수(최대 100). 누적 점수로 직급(호칭만)이 오른다. */
+const RANKS=[[0,'말단 관리관'],[150,'관리관'],[350,'주임 관리관'],[650,'선임 관리관'],[1000,'책임 관리관'],[1500,'수석 관리관']];
+function rankOf(t){let r=RANKS[0][1];RANKS.forEach(x=>{if(t>=x[0])r=x[1];});return r;}
+function nextRank(t){const n=RANKS.find(x=>x[0]>t);return n?[n[1],n[0]-t]:null;}
 function finish(){
   S.inmates.forEach((m,i)=>{
     if(m.status==='pending'){if(m.pend===m.type){m.status='stable';if(!S.dex.includes(m.type)){S.dex.push(m.type);save('gy2_dex',S.dex);}}else m.status='gone';m.pend=null;}
@@ -288,6 +293,9 @@ function finish(){
   const avg=g.reduce((a,x)=>a+x[1],0)/5,L=['D','C','B','A','S'];
   S.result={rows:g.map(x=>[x[0],L[x[1]]]),grade:avg>=3.5?'S':avg>=2.8?'A':avg>=2?'B':avg>=1.2?'C':'D',gone:gone,dead:dead,stable:st,ended:S.inmates.filter(m=>m.ended).map(m=>m.c.name)};
   S.phase='over';S.ap=0;say('근무 평가서가 나왔다.');
+  const pts=g.reduce((a,x)=>a+x[1],0)*5,before=rankOf(S.score.total);
+  S.result.pts=pts;S.result.newBest=pts>S.score.best;S.score.total+=pts;S.score.best=Math.max(S.score.best,pts);save('gy2_score',[S.score.total,S.score.best]);
+  const after=rankOf(S.score.total);S.result.rankUp=after!==before?[before,after]:null;
   S.hist.push(S.result.grade);if(S.hist.length>30)S.hist.shift();save('gy2_hist',S.hist);
 }
 

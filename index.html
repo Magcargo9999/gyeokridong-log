@@ -9,7 +9,7 @@
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>격리동 근무일지 v.0.12</title>
+<title>격리동 근무일지 v.0.13</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@latest/dist/galmuri.css">
 <style>
 :root{--bg:#070B0D;--panel:#0E171A;--panel2:#15232A;--line:#27404A;--dim:#4F7682;--fg:#9FC4CF;--hi:#D9EEF2;--red:#C8302A;--red2:#5A1612}
@@ -175,6 +175,8 @@ input[type=range]{accent-color:var(--fg);vertical-align:middle;width:120px}
 .tcam .lb{position:absolute;font-size:12px;line-height:14px;padding:1px 4px;background:var(--bg);color:var(--hi);white-space:nowrap}
 .tcam .tl{left:6px;top:6px}.tcam .tr{right:6px;top:6px}.tcam .bl{left:6px;bottom:6px}.tcam .rec{color:var(--red)}
 .tcam.stare .bl{visibility:hidden}
+.rec-box{margin-top:12px;padding:8px 10px;border:1px solid var(--line);background:var(--panel2)}
+.rec-box .t2{color:var(--dim);margin-bottom:2px}
 </style>
 </head>
 <body>
@@ -338,6 +340,7 @@ function newRun(){
   if(!S.dex)S.dex=load('gy2_dex');
   if(!S.arch)S.arch=load('gy2_arch');
   if(!S.hist)S.hist=load('gy2_hist');
+  if(!S.score){const v=load('gy2_score');S.score={total:v[0]||0,best:v[1]||0};}
   say('지하 격리동에 배정됐다. 감사까지 '+CFG.days+'일. 공문: 같은 근무조의 수용자 세 명은 서로 다른 괴이에 씌였다.');
 }
 function spend(){if(S.phase!=='day'||S.ap<=0)return false;S.ap--;return true;}
@@ -578,6 +581,10 @@ function endDay(w){
   if(S.viol>=3&&!S.audited){S.audited=true;S.ap=0;say('감사가 나왔다. 오늘은 조사에 응하느라 아무 행동도 할 수 없다.');}
   else say('근무 '+S.day+'일차.'+(hurt?' 부상으로 행동이 하나 줄었다.':''));
 }
+/* 인사 기록: 평가서 5개 항목(S=4 … D=0)을 더해 5를 곱한 값이 한 판 점수(최대 100). 누적 점수로 직급(호칭만)이 오른다. */
+const RANKS=[[0,'말단 관리관'],[150,'관리관'],[350,'주임 관리관'],[650,'선임 관리관'],[1000,'책임 관리관'],[1500,'수석 관리관']];
+function rankOf(t){let r=RANKS[0][1];RANKS.forEach(x=>{if(t>=x[0])r=x[1];});return r;}
+function nextRank(t){const n=RANKS.find(x=>x[0]>t);return n?[n[1],n[0]-t]:null;}
 function finish(){
   S.inmates.forEach((m,i)=>{
     if(m.status==='pending'){if(m.pend===m.type){m.status='stable';if(!S.dex.includes(m.type)){S.dex.push(m.type);save('gy2_dex',S.dex);}}else m.status='gone';m.pend=null;}
@@ -592,6 +599,9 @@ function finish(){
   const avg=g.reduce((a,x)=>a+x[1],0)/5,L=['D','C','B','A','S'];
   S.result={rows:g.map(x=>[x[0],L[x[1]]]),grade:avg>=3.5?'S':avg>=2.8?'A':avg>=2?'B':avg>=1.2?'C':'D',gone:gone,dead:dead,stable:st,ended:S.inmates.filter(m=>m.ended).map(m=>m.c.name)};
   S.phase='over';S.ap=0;say('근무 평가서가 나왔다.');
+  const pts=g.reduce((a,x)=>a+x[1],0)*5,before=rankOf(S.score.total);
+  S.result.pts=pts;S.result.newBest=pts>S.score.best;S.score.total+=pts;S.score.best=Math.max(S.score.best,pts);save('gy2_score',[S.score.total,S.score.best]);
+  const after=rankOf(S.score.total);S.result.rankUp=after!==before?[before,after]:null;
   S.hist.push(S.result.grade);if(S.hist.length>30)S.hist.shift();save('gy2_hist',S.hist);
 }
 
@@ -718,7 +728,7 @@ function ttScale(){
 function ttBootLines(){
   const miss=Object.keys(TYPES).filter(t=>!S.dex.includes(t)).length,n=S.arch.length;
   return [['격리동 관제 단말','v3.2'],['전원','정상'],['CCTV 회선','5/6'],['녹음 장치','대기'],
-    ['편람','미상 '+miss+'건'],['진상 기록',n>=5?'열람 가능':n+'/5'],['근무자 인증',S.hist.length?'확인 · 근무 '+(S.hist.length+1)+'회차':'신규 배정']];
+    ['편람','미상 '+miss+'건'],['진상 기록',n>=5?'열람 가능':n+'/5'],['근무자 인증',S.hist.length?rankOf(S.score.total)+' · '+(S.hist.length+1)+'회차':'신규 배정']];
 }
 function ttBoot(){
   TT.stage='boot';renderTitle();
@@ -755,7 +765,7 @@ function renderTitle(){
   H+='<div class="t-side"><div class="t-name">격리동<br>근무일지</div><div class="d">관리관 근무 단말</div>'+
     '<div class="t-menu"><button class="bt" data-act="t_start">[근무 시작]</button><button class="bt" data-act="t_arch">[기록철 열람]</button><button class="bt" data-act="t_cfg">[설정]</button></div></div></div>';
   H+='<div class="t-foot"><span>진상 조각 '+[0,1,2,3,4].map(k=>'<span class="frag'+(k<n?' on':'')+'"></span>').join('')+' '+n+'/5</span>'+
-    '<span class="d">'+(S.hist.length?'지난 근무 '+S.hist.length+'회 · 최근 평가 '+last:'첫 근무')+'</span><span class="sp"></span><span id="t_clock" class="d"></span></div>';
+    '<span>'+rankOf(S.score.total)+'</span><span class="d">'+(S.hist.length?'누적 '+S.score.total+'점 · 최고 '+S.score.best+'점 · 근무 '+S.hist.length+'회 · 최근 평가 '+last:'첫 근무')+'</span><span class="sp"></span><span id="t_clock" class="d"></span></div>';
   if(TT.modal==='arch')H+='<div class="t-modal win">'+renderArch()+'<div class="b" style="flex:none"><button class="bt" data-act="t_close">[닫기]</button></div></div>';
   if(TT.modal==='cfg')H+='<div class="t-modal win" style="height:auto"><div class="t">『설정』</div><div class="b"><div>전체 <input type="range" id="t_vol" min="0" max="1" step="0.05" value="'+SND.vol+'" aria-label="전체 음량"></div><div>음악 <input type="range" id="t_bgm" min="0" max="1" step="0.05" value="'+SND.bgm+'" aria-label="음악 음량"></div><div>배경 웅웅거림 <input type="range" id="t_hum" min="0" max="1" step="0.05" value="'+SND.hum+'" aria-label="배경 음량"></div><div style="margin-top:6px"><button class="bt" data-act="t_snd">['+(SND.on?'소리 켜짐':'소리 꺼짐')+']</button></div><div class="d" style="margin-top:8px">하루 행동, 일수 같은 근무 규칙은 근무 화면의 설정 탭에서 바꿉니다.</div><div style="margin-top:10px"><button class="bt" data-act="t_close">[닫기]</button></div></div></div>';
   el.innerHTML=H;ttClock();
@@ -823,7 +833,7 @@ function render(){
   const day=Math.min(S.day,CFG.days);
   let pips='';for(let k=0;k<CFG.ap;k++)pips+='<span class="pip'+(k<S.ap&&S.phase==='day'?' on':'')+'"></span>';
   const o=S.order,oOpen=o&&o.state!=='done'&&S.phase!=='over';
-  let T='<span>근무 <span class="n">'+day+'</span>/'+CFG.days+'</span><span>행동 '+pips+'</span><span>평판 '+S.rep+'  사고 '+S.incidents+'  <span class="'+(S.viol?'r':'')+'">위반 '+S.viol+'</span></span><span class="sp"></span>';
+  let T='<span class="d">'+rankOf(S.score.total)+'</span><span>근무 <span class="n">'+day+'</span>/'+CFG.days+'</span><span>행동 '+pips+'</span><span>평판 '+S.rep+'  사고 '+S.incidents+'  <span class="'+(S.viol?'r':'')+'">위반 '+S.viol+'</span></span><span class="sp"></span>';
   if(oOpen)T+='<button class="bt red" data-act="sheet" data-s="order">공문 1</button>';
   if(S.phase==='day')T+='<button class="bt" data-act="leave">[퇴근 준비]</button>';
   if(S.phase==='night')T+='<span class="k">관제 모니터에서 지켜볼 방을 고르십시오</span><button class="bt" data-act="watch" data-i="-1">[지켜보지 않고 퇴근]</button>';
@@ -837,6 +847,7 @@ function render(){
     const r=S.result;
     K='<div class="t">『근무 평가서』</div><div class="b"><div style="font-size:48px;line-height:1" class="k">'+r.grade+'</div><div style="margin:10px 0">'+r.rows.map(x=>x[0]+' '+x[1]).join('  ')+'</div>'+
       '<div>가려낸 거짓 소문 '+S.caught+'개 / 진상 조각 '+S.arch.length+'/5'+(r.ended.length?' / 끝까지 닿은 이야기: '+r.ended.join(', '):'')+'</div>'+
+      '<div class="rec-box"><div class="t2">인사 기록</div><div>이번 근무 <span class="k">+'+r.pts+'점</span> · 누적 '+S.score.total+'점 · 최고 '+S.score.best+'점'+(r.newBest?' <span class="r">(최고 기록)</span>':'')+'</div>'+(r.rankUp?'<div class="k" style="margin-top:4px">직급 변경: '+r.rankUp[0]+' → '+r.rankUp[1]+'</div>':'')+(nextRank(S.score.total)?'<div class="d">다음 직급 '+nextRank(S.score.total)[0]+'까지 '+nextRank(S.score.total)[1]+'점</div>':'<div class="d">더 오를 직급이 없다.</div>')+'</div>'+
       '<div class="d" style="margin-top:8px">'+(r.gone+r.dead>0?'심층 격리동으로 내려간 수용자의 이후 기록은 열람 권한 밖이다.':'이번 근무에서 격리동을 떠난 사람은 없다.')+' 도감과 확인된 메모는 다음 회차에 남는다.</div></div>';
   }else if(S.sheet==='order'&&oOpen){
     const t=S.inmates[o.target];
@@ -962,7 +973,7 @@ if(typeof document!=='undefined'){
     else if(a==='dx'){const sel=document.getElementById('dx');if(sel&&diagnose(S.sel,sel.value,S.evi)!=='need')S.evi=[];}
     else if(a==='hang')hangout(S.sel);
     else if(a==='memo')searchMemo();
-    else if(a==='wipe'){S.memos=[];S.dex=[];S.arch=[];S.hist=[];save('gy2_memos',[]);save('gy2_dex',[]);save('gy2_arch',[]);save('gy2_hist',[]);say('메모철, 도감, 기록철을 비웠다.');}
+    else if(a==='wipe'){S.memos=[];S.dex=[];S.arch=[];S.hist=[];S.score={total:0,best:0};save('gy2_score',[]);save('gy2_memos',[]);save('gy2_dex',[]);save('gy2_arch',[]);save('gy2_hist',[]);say('메모철, 도감, 기록철을 비웠다.');}
     else if(a==='ord'){orderChoose(b.dataset.c);if(!S.order||S.order.state==='done')S.sheet=null;}
     else if(a==='leave'){if(S.phase==='day'){S.phase='night';S.sheet=null;}}
     else if(a==='watch'){if(S.phase==='night')endDay(i);}
@@ -981,7 +992,7 @@ if(typeof document!=='undefined'){
   setInterval(sndTick,1000);setInterval(stareTick,250);
   newRun();render();showTitle(false);
 }
-if(typeof module!=='undefined')module.exports={S:S,CFG:CFG,CAST:CAST,TYPES:TYPES,TOPICS:TOPICS,SYM:SYM,newRun:newRun,interview:interview,answer:answer,playScene:playScene,sceneChoice:sceneChoice,record:record,rumor:rumor,markRumor:markRumor,searchMemo:searchMemo,diagnose:diagnose,hangout:hangout,orderChoose:orderChoose,endDay:endDay,present:present};
+if(typeof module!=='undefined')module.exports={S:S,CFG:CFG,CAST:CAST,TYPES:TYPES,TOPICS:TOPICS,SYM:SYM,newRun:newRun,interview:interview,answer:answer,playScene:playScene,sceneChoice:sceneChoice,record:record,rumor:rumor,markRumor:markRumor,searchMemo:searchMemo,diagnose:diagnose,hangout:hangout,orderChoose:orderChoose,endDay:endDay,present:present,finish:finish,rankOf:rankOf};
 </script>
 </body>
 </html>

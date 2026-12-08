@@ -22,7 +22,7 @@ function render(){
   const day=Math.min(S.day,CFG.days);
   let pips='';for(let k=0;k<CFG.ap;k++)pips+='<span class="pip'+(k<S.ap&&S.phase==='day'?' on':'')+'"></span>';
   const o=S.order,oOpen=o&&o.state!=='done'&&S.phase!=='over';
-  let T='<span>근무 <span class="n">'+day+'</span>/'+CFG.days+'</span><span>행동 '+pips+'</span><span>평판 '+S.rep+'  사고 '+S.incidents+'  <span class="'+(S.viol?'r':'')+'">위반 '+S.viol+'</span></span><span class="sp"></span>';
+  let T='<span class="d">'+rankOf(S.score.total)+'</span><span>근무 <span class="n">'+day+'</span>/'+CFG.days+'</span><span>행동 '+pips+'</span><span>평판 '+S.rep+'  사고 '+S.incidents+'  <span class="'+(S.viol?'r':'')+'">위반 '+S.viol+'</span></span><span class="sp"></span>';
   if(oOpen)T+='<button class="bt red" data-act="sheet" data-s="order">공문 1</button>';
   if(S.phase==='day')T+='<button class="bt" data-act="leave">[퇴근 준비]</button>';
   if(S.phase==='night')T+='<span class="k">관제 모니터에서 지켜볼 방을 고르십시오</span><button class="bt" data-act="watch" data-i="-1">[지켜보지 않고 퇴근]</button>';
@@ -36,6 +36,7 @@ function render(){
     const r=S.result;
     K='<div class="t">『근무 평가서』</div><div class="b"><div style="font-size:48px;line-height:1" class="k">'+r.grade+'</div><div style="margin:10px 0">'+r.rows.map(x=>x[0]+' '+x[1]).join('  ')+'</div>'+
       '<div>가려낸 거짓 소문 '+S.caught+'개 / 진상 조각 '+S.arch.length+'/5'+(r.ended.length?' / 끝까지 닿은 이야기: '+r.ended.join(', '):'')+'</div>'+
+      '<div class="rec-box"><div class="t2">인사 기록</div><div>이번 근무 <span class="k">+'+r.pts+'점</span> · 누적 '+S.score.total+'점 · 최고 '+S.score.best+'점'+(r.newBest?' <span class="r">(최고 기록)</span>':'')+'</div>'+(r.rankUp?'<div class="k" style="margin-top:4px">직급 변경: '+r.rankUp[0]+' → '+r.rankUp[1]+'</div>':'')+(nextRank(S.score.total)?'<div class="d">다음 직급 '+nextRank(S.score.total)[0]+'까지 '+nextRank(S.score.total)[1]+'점</div>':'<div class="d">더 오를 직급이 없다.</div>')+'</div>'+
       '<div class="d" style="margin-top:8px">'+(r.gone+r.dead>0?'심층 격리동으로 내려간 수용자의 이후 기록은 열람 권한 밖이다.':'이번 근무에서 격리동을 떠난 사람은 없다.')+' 도감과 확인된 메모는 다음 회차에 남는다.</div></div>';
   }else if(S.sheet==='order'&&oOpen){
     const t=S.inmates[o.target];
@@ -161,7 +162,7 @@ if(typeof document!=='undefined'){
     else if(a==='dx'){const sel=document.getElementById('dx');if(sel&&diagnose(S.sel,sel.value,S.evi)!=='need')S.evi=[];}
     else if(a==='hang')hangout(S.sel);
     else if(a==='memo')searchMemo();
-    else if(a==='wipe'){S.memos=[];S.dex=[];S.arch=[];S.hist=[];save('gy2_memos',[]);save('gy2_dex',[]);save('gy2_arch',[]);save('gy2_hist',[]);say('메모철, 도감, 기록철을 비웠다.');}
+    else if(a==='wipe'){S.memos=[];S.dex=[];S.arch=[];S.hist=[];S.score={total:0,best:0};save('gy2_score',[]);save('gy2_memos',[]);save('gy2_dex',[]);save('gy2_arch',[]);save('gy2_hist',[]);say('메모철, 도감, 기록철을 비웠다.');}
     else if(a==='ord'){orderChoose(b.dataset.c);if(!S.order||S.order.state==='done')S.sheet=null;}
     else if(a==='leave'){if(S.phase==='day'){S.phase='night';S.sheet=null;}}
     else if(a==='watch'){if(S.phase==='night')endDay(i);}
