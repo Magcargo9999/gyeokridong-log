@@ -72,7 +72,7 @@ function titleAct(a){
   if(a==='t_start'){
     sfx('door',{v:0.8,at:0.05});ttClear();TT.stage='go';
     const el=document.getElementById('title');el.innerHTML='<div class="t-go"><div class="t-name" style="font-size:22px">근무 1일차</div><div class="d">수용자 '+S.inmates.length+'명 배정 · '+S.inmates.map(m=>(PID[m.c.id]||'')+' '+m.c.name).join(', ')+'</div></div>';
-    ttLater(()=>{TT.on=false;el.className='';el.innerHTML='';render();if(typeof humMood==='function')humMood();},1400);return;
+    ttLater(()=>{TT.on=false;el.className='';el.innerHTML='';render();if(typeof humMood==='function')humMood();if(!tutSeen())tutStart();},1400);return;
   }
   if(a==='t_arch'){TT.modal='arch';sfx('paper1',{v:0.6});}
   else if(a==='t_cfg')TT.modal='cfg';

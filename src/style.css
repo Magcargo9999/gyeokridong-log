@@ -163,3 +163,12 @@ input[type=range]{accent-color:var(--fg);vertical-align:middle;width:120px}
 .tcam.stare .bl{visibility:hidden}
 .rec-box{margin-top:12px;padding:8px 10px;border:1px solid var(--line);background:var(--panel2)}
 .rec-box .t2{color:var(--dim);margin-bottom:2px}
+#tut{display:none;position:fixed;left:50%;bottom:52px;transform:translateX(-50%);width:min(560px,94vw);z-index:30;box-shadow:0 0 0 1px var(--hi),0 8px 30px rgba(0,0,0,.6)}
+#tut.on{display:block}
+#tut p{margin:0 0 6px}
+.tut-bt{display:flex;gap:6px;align-items:center;margin-top:10px}.tut-bt .sp{flex:1}
+.tut-hl{outline:2px solid var(--hi)!important;outline-offset:-2px;animation:tuthl 1.6s ease-in-out infinite}
+@keyframes tuthl{50%{outline-color:var(--dim)}}
+@media(prefers-reduced-motion:reduce){.tut-hl{animation:none}}
+.nw{white-space:nowrap}
+#top>span{white-space:nowrap}

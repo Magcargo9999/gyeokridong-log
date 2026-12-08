@@ -4,6 +4,7 @@ const code=html.split('<script>').pop().split('</script>')[0];
 const mod={exports:{}};new Function('module',code)(mod);
 const G=mod.exports,S=G.S,T=Object.keys(G.TOPICS),TY=Object.keys(G.TYPES);
 const r=n=>Math.floor(Math.random()*n);
+function RW(){const rk=G.riskOf();return rk?S.inmates.indexOf(rk):-1;}
 // 1) 데이터 무결성
 for(const c of G.CAST){
   for(const t of T){ if(t===c.mine)continue; if(!c.L[t]||c.L[t].length!==3||c.L[t].some(x=>!x))throw new Error(c.name+' L '+t); }
@@ -38,7 +39,7 @@ console.log('random 5000 OK',JSON.stringify(grades));
 let regress=0,tries=0;
 for(let k=0;k<3000&&regress<300;k++){
   G.newRun();
-  G.endDay(-1);G.endDay(-1); // 3일차, 공문 도착
+  G.endDay(RW());G.endDay(RW()); // 3일차, 공문 도착
   if(!S.order){continue;}
   S.inmates.forEach(m=>{m.unrest=0;});
   const t=S.order.target,m=S.inmates[t];
@@ -48,7 +49,7 @@ for(let k=0;k<3000&&regress<300;k++){
   const yes=m.obs.map((o,k)=>[o,k]).filter(x=>x[0].has&&G.TYPES[m.type].sym.includes(x[0].sym));
   S.ap=3;const res=G.diagnose(t,m.type,[yes[0][1],yes[1][1]]);
   if(res!=='ok')throw new Error('diag not ok '+res);
-  for(let d=0;d<4&&S.phase!=='over';d++){S.inmates.forEach(x=>{if(x.status==='open')x.unrest=0;});G.endDay(-1);}
+  for(let d=0;d<4&&S.phase!=='over';d++){S.inmates.forEach(x=>{if(x.status==='open')x.unrest=0;});G.endDay(RW());}
   tries++;
   if(m.status!=='stable')throw new Error('REGRESSION: delayed+correct diagnosis but status='+m.status);
   regress++;
@@ -62,7 +63,7 @@ function bondRun(){
     if(S.order&&S.order.state==='new')G.orderChoose('block');
     if(S.talk&&S.talk.choices.length){const m=S.inmates[S.talk.i];if(S.talk.kind==='q')G.answer(goodAns(m));else G.sceneChoice(m.c.A[m.acts].c.findIndex(c=>c[1]));continue;}
     const sc=S.inmates.findIndex(m=>m.sceneReady);if(sc>=0&&S.phase==='day'){G.playScene(sc);continue;}
-    if(S.ap<=0){const w=S.inmates.findIndex(m=>m.status==='open');G.endDay(w>=0?w:fav);continue;}
+    if(S.ap<=0){const rk=G.riskOf();const w=rk?S.inmates.indexOf(rk):S.inmates.findIndex(m=>m.status==='open');G.endDay(w>=0?w:fav);continue;}
     const i=S.inmates.findIndex(m=>m.status==='open');
     if(i>=0){
       const m=S.inmates[i];
@@ -72,7 +73,7 @@ function bondRun(){
       continue;
     }
     const f=S.inmates[fav];
-    if(!G.present(f)){G.endDay(-1);continue;}
+    if(!G.present(f)){G.endDay(RW());continue;}
     if(f.status==='stable'&&f.told[f.c.like]&&Math.random()<0.5)G.hangout(fav);else G.interview(fav,f.c.like);
   }
   const f=S.inmates[fav];return {ended:f.ended,acts:f.acts,like:f.like,stable:S.result.stable};
@@ -134,6 +135,19 @@ for(let k=0;k<300;k++){
   prevMemo=S.memos.length;prevDex=S.dex.length;prevArch=S.arch.length;
 }
 console.log('carry-over OK: 메모 '+S.memos.length+', 도감 '+S.dex.length+', 기록철 '+S.arch.length);
+// 9) 폭주 위험: 저녁마다 위험한 방은 최대 하나, 그 방을 지켜보면 중상(F)은 없다, 안 보면 F
+let fWatch=0,fSkip=0,runsW=0,risky=0;
+for(let k=0;k<2000;k++){G.newRun();let g=0;const watchRisk=k%2===0;
+  while(S.phase!=='over'&&g++<500){
+    const n=S.inmates.filter(m=>m.status==='open'&&G.present(m)&&m.unrest>=G.CFG.panicAt-1).length;if(n>1)throw new Error('위험한 방이 '+n+'개');
+    if(S.ap>0&&Math.random()<0.7){const i=r(3);const a=r(3);if(a===0)G.interview(i,T[r(4)]);else if(a===1)G.record(i);else{const m=S.inmates[i];if(m.status==='open'&&m.obs.length>=2){S.sel=i;S.evi=[0,1];G.diagnose(i,Object.keys(G.TYPES)[r(6)],[0,1]);}}continue;}
+    const rk=G.riskOf();if(rk)risky++;
+    G.endDay(watchRisk?(rk?S.inmates.indexOf(rk):r(3)):(rk?(S.inmates.indexOf(rk)+1)%3:r(3)));
+  }
+  if(S.result&&S.result.injured){if(watchRisk)fWatch++;else fSkip++;}
+}
+if(fWatch)throw new Error('위험한 방을 지켜봤는데 F '+fWatch);
+console.log('risk OK: 위험한 밤 '+risky+'번, 지켜본 쪽 F 0, 안 본 쪽 F '+fSkip+'/1000');
 // 8) 인사 기록: 한 판 점수 0~100, 누적은 그만큼 늘고, 최고는 줄지 않는다
 for(let k=0;k<200;k++){G.newRun();const t0=S.score.total,b0=S.score.best;G.finish();const p=S.result.pts;
   if(!(p>=0&&p<=100&&p%5===0))throw new Error('점수 범위 '+p);if(S.score.total!==t0+p)throw new Error('누적 오류');if(S.score.best<b0||S.score.best<p)throw new Error('최고 오류');}

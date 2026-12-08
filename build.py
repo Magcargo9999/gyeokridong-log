@@ -7,7 +7,7 @@ R=lambda n:open('src/'+n,encoding='utf-8').read()
 ver=sys.argv[1] if len(sys.argv)>1 else 'dev'
 man=json.load(open('src/manifest.json',encoding='utf-8'))
 cast=',\n\n'.join(R('cast/'+i+'.js') for i in man['cast_order'])
-main="\n'use strict';\n"+R('data.js')+'const CAST=[\n'+cast+'\n];\n'+R('data_truth.js')+R('logic.js')+''.join(R(f) for f in ['sound.js','title.js'] if os.path.exists('src/'+f))+R('ui.js')+R('export.js')
+main="\n'use strict';\n"+R('data.js')+'const CAST=[\n'+cast+'\n];\n'+R('data_truth.js')+R('logic.js')+''.join(R(f) for f in ['sound.js','title.js','tutorial.js'] if os.path.exists('src/'+f))+R('ui.js')+R('export.js')
 head=R('head.html')
 import re
 head=re.sub(r'<title>격리동 근무일지 v\.[^<]*</title>','<title>격리동 근무일지 v.'+ver+'</title>',head)

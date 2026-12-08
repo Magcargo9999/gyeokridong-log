@@ -26,8 +26,9 @@ function newRun(){
     const t=types[i],s0=pick(TYPES[t].sym);
     let off=t;
     if(Math.random()>=CFG.officialRight)off=pick(Object.keys(TYPES).filter(k=>k!==t&&TYPES[k].sym.includes(s0)));
-    return {c:c,type:t,official:off,like:CFG.startLike,unrest:rnd(2),status:'open',obs:[{sym:s0,has:true,text:pick(OBS[s0].y),src:'입소 소견'}],told:{},recN:0,fixUsed:false,bursts:0,pend:null,stamp:'',q:0,qDay:0,sceneDay:0,acts:0,sceneReady:false,ended:false,mineN:0,ev:[],picks:[]};
+    return {c:c,type:t,official:off,like:CFG.startLike,unrest:0,status:'open',obs:[{sym:s0,has:true,text:pick(OBS[s0].y),src:'입소 소견'}],told:{},recN:0,fixUsed:false,bursts:0,pend:null,stamp:'',q:0,qDay:0,sceneDay:0,acts:0,sceneReady:false,ended:false,mineN:0,ev:[],picks:[]};
   });
+  {const st=shuffle([1,0,0]);S.inmates.forEach((m,i)=>m.unrest=Math.min(st[i],CFG.panicAt-2));}
   S.ap=CFG.ap;S.rep=0;S.incidents=0;S.viol=0;S.audited=false;S.order=null;S.phase='day';S.result=null;S.lastRumor=null;S.sel=0;S.evi=[];
   S.note=[0,1,2].map(()=>({}));S.cand=[0,1,2].map(()=>({}));
   if(!S.memos)S.memos=load('gy2_memos');
@@ -79,7 +80,7 @@ function interview(i,topic){
   const c=m.c,tier=m.like<0?0:m.like<50?1:2;
   talkStart(i,false,'면담 녹취록 ('+S.day+'일차)');sys('화제: '+TOPICS[topic]);
   const hot=m.status==='open'&&m.unrest>=CFG.panicAt-1;
-  face(m,topic===c.mine?(m.mineN>=1?4:1):topic===c.like?2:hot?3:[1,0,2][tier]);
+  face(m,topic===c.mine?(m.mineN>=1?4:1):topic===c.like?(m.like<-15?0:2):hot?3:m.like<-15?1:m.like<40?0:2);
   const cb=popCb(m);if(cb)them(m,cb);
   m.told[topic]=topic===c.mine?'mine':(topic===c.like?'like':'ok');
   if(topic===c.mine){
@@ -218,6 +219,20 @@ function orderWithdrawIfStable(){
   say('진단이 맞아 '+t.c.name+'의 이송 사유가 사라졌다. 이송 명령은 철회됐다.');
   pushEv(t,'saved',0);addLike(t,blocked?20:10);
 }
+/* 폭주 위험은 한 번에 한 명만: 밤이 되기 전 '오늘 밤 폭주 위험'(불안이 한계 직전)인 수용자는 최대 한 명.
+   그래서 위험한 방은 늘 하나로 정해져 있고, 그 방을 지켜보면 관리관은 다치지 않는다. */
+function riskOf(){return S.inmates.find(m=>m.status==='open'&&present(m)&&m.unrest>=CFG.panicAt-1)||null;}
+function capRisk(){
+  const r=S.inmates.filter(m=>m.status==='open'&&present(m)&&m.unrest>=CFG.panicAt-1).sort((a,b)=>b.unrest-a.unrest||b.bursts-a.bursts);
+  r.slice(1).forEach(m=>{m.unrest=CFG.panicAt-2;});
+}
+/* 지켜보지 않은 방에서 폭주 → 관리관 중상, 근무는 그 자리에서 끝난다 (평가 F, 0점) */
+function injuryEnd(m){
+  S.phase='over';S.ap=0;
+  S.result={rows:[['진단','-'],['사고','-'],['규정','-'],['신뢰','-'],['사연','-']],grade:'F',injured:m.c.name,gone:0,dead:0,stable:S.inmates.filter(x=>x.status==='stable').length,ended:[],pts:0,newBest:false,rankUp:null};
+  say('새벽, '+m.c.name+'의 방에서 폭주가 일어났다. 지켜보는 사람이 없었다. 격벽이 늦었고, 당신은 크게 다쳐 실려 나갔다.');
+  S.hist.push('F');if(S.hist.length>30)S.hist.shift();save('gy2_hist',S.hist);
+}
 function burst(m,watched){
   m.bursts++;S.incidents++;S.rep--;
   if(m.bursts>=2){markGone(m,'dead');say('통보: '+m.c.name+' 수용자는 새벽 폭주 뒤 의무실에서 사망했다.');}
@@ -238,8 +253,9 @@ function endDay(w){
   S.inmates.forEach((m,i)=>{
     if(m.status!=='open')return;
     m.unrest++;
-    if(m.unrest>=CFG.panicAt&&burst(m,i===w))hurt=true;
+    if(m.unrest>=CFG.panicAt&&burst(m,i===w))hurt=m;
   });
+  if(hurt){injuryEnd(hurt);return;}
   S.inmates.forEach((m,i)=>{
     if(m.status!=='pending')return;
     if(m.pend===m.type){
@@ -251,7 +267,7 @@ function endDay(w){
     else{m.status='open';m.fixUsed=true;S.rep--;m.unrest=Math.min(CFG.panicAt-1,m.unrest+2);m.stamp='악화';say('아침 보고: '+m.c.name+'의 상태가 악화됐다. 진단이 틀렸다. 정정은 한 번만 가능하다.');}
     m.pend=null;
   });
-  S.day++;
+  S.day++;capRisk();
   S.inmates.forEach(m=>{if(present(m))checkScene(m);});
   orderWithdrawIfStable();
   const o=S.order;

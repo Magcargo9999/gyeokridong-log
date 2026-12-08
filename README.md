@@ -37,6 +37,7 @@ node test/verify.js "격리동 근무일지 v.0.08.html"   # 자동 검증
 | `data_truth.js` | 진상 조각, 기본 설정값 |
 | `logic.js` | 게임 규칙 (하루 흐름, 면담, 진단, 소문, 이송, 폭주, 결산) |
 | `title.js` | 시작화면: 전원 → 부팅 → CCTV 6칸 시작화면, 기록철·설정 창, 진상 5/5 연출 |
+| `tutorial.js` | 첫 근무 업무 지시(튜토리얼) 6장 |
 | `ui.js` | 화면 그리기와 클릭 처리, 수용자 번호(PID), CCTV 속 위치(FIG) |
 | `sound.js` | 효과음 재생, 배경 웅웅거림, 상황별 소리 연결, 설정의 소리 켜기·음량 |
 | `sfx/*.mp3` | 효과음 (BigSoundBank, Kenney, 전부 CC0). `tools/make_sfx.py`가 원본에서 잘라 만든다 |

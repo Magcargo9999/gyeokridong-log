@@ -25,16 +25,20 @@ function render(){
   let T='<span class="d">'+rankOf(S.score.total)+'</span><span>근무 <span class="n">'+day+'</span>/'+CFG.days+'</span><span>행동 '+pips+'</span><span>평판 '+S.rep+'  사고 '+S.incidents+'  <span class="'+(S.viol?'r':'')+'">위반 '+S.viol+'</span></span><span class="sp"></span>';
   if(oOpen)T+='<button class="bt red" data-act="sheet" data-s="order">공문 1</button>';
   if(S.phase==='day')T+='<button class="bt" data-act="leave">[퇴근 준비]</button>';
-  if(S.phase==='night')T+='<span class="k">관제 모니터에서 지켜볼 방을 고르십시오</span><button class="bt" data-act="watch" data-i="-1">[지켜보지 않고 퇴근]</button>';
+  const rk=riskOf();
+  if(S.phase==='night')T+='<span class="k nw">지켜볼 방을 고르십시오</span>'+(rk?'<span class="r nw" title="지켜보지 않으면 관리관이 크게 다치고 근무가 끝난다">폭주 위험: '+rk.c.name+'</span>':'')+'<button class="bt" data-act="watch" data-i="-1">[지켜보지 않고 퇴근]</button>';
   if(S.phase==='over')T+='<button class="bt red" data-act="new">[새 회차]</button>';
   document.getElementById('top').innerHTML=T;
+  setTimeout(()=>{if(typeof TS!=='undefined'&&TS.on)tutHl();},0);
 
-  document.getElementById('files').innerHTML='<div class="t">『수용자』</div><div class="b" style="padding:0">'+S.inmates.map((m,i)=>'<button class="folder'+(i===S.sel?' on':'')+(present(m)?'':' gone')+'" data-act="sel" data-i="'+i+'">'+photo(m.c.id,'th')+'<span class="fx">'+nameTag(i,i===S.sel?'var(--panel2)':'var(--panel)')+' <span class="d">'+(PID[m.c.id]||'')+'</span>'+(m.sceneReady&&S.phase==='day'?'<span class="bell">할 얘기</span>':'')+'<span class="st">'+STN[m.status]+' · '+tierName(m.like)+' '+m.like+'</span></span></button>').join('')+'</div>';
+  document.getElementById('files').innerHTML='<div class="t">『수용자』</div><div class="b" style="padding:0">'+S.inmates.map((m,i)=>'<button class="folder'+(i===S.sel?' on':'')+(present(m)?'':' gone')+'" data-act="sel" data-i="'+i+'">'+photo(m.c.id,'th')+'<span class="fx">'+nameTag(i,i===S.sel?'var(--panel2)':'var(--panel)')+' <span class="d">'+(PID[m.c.id]||'')+'</span>'+(m.sceneReady&&S.phase==='day'?'<span class="bell">할 얘기</span>':'')+'<span class="st">'+STN[m.status]+' · '+tierName(m.like)+' '+m.like+'</span>'+(m===rk&&S.phase!=='over'?'<span class="st r">오늘 밤 폭주 위험</span>':'')+'</span></button>').join('')+'</div>';
 
   let K='';
   if(S.phase==='over'&&S.result){
     const r=S.result;
-    K='<div class="t">『근무 평가서』</div><div class="b"><div style="font-size:48px;line-height:1" class="k">'+r.grade+'</div><div style="margin:10px 0">'+r.rows.map(x=>x[0]+' '+x[1]).join('  ')+'</div>'+
+    if(r.injured)K='<div class="t">『근무 평가서』</div><div class="b"><div style="font-size:48px;line-height:1" class="r">F</div><div style="margin:10px 0" class="k">근무 중단: 관리관 중상</div><div>'+r.injured+'의 방은 그날 밤 아무도 지켜보지 않았다. 폭주를 막을 사람이 없었고, 격벽은 늦게 내려왔다.</div><div class="d" style="margin-top:6px">폭주 위험 표시가 뜬 방은 밤에 반드시 지켜볼 것.</div>'+
+      '<div class="rec-box"><div class="t2">인사 기록</div><div>이번 근무 +0점 · 누적 '+S.score.total+'점 · 최고 '+S.score.best+'점</div></div><div class="d" style="margin-top:8px">도감과 확인된 메모는 다음 회차에 남는다.</div></div>';
+    else K='<div class="t">『근무 평가서』</div><div class="b"><div style="font-size:48px;line-height:1" class="k">'+r.grade+'</div><div style="margin:10px 0">'+r.rows.map(x=>x[0]+' '+x[1]).join('  ')+'</div>'+
       '<div>가려낸 거짓 소문 '+S.caught+'개 / 진상 조각 '+S.arch.length+'/5'+(r.ended.length?' / 끝까지 닿은 이야기: '+r.ended.join(', '):'')+'</div>'+
       '<div class="rec-box"><div class="t2">인사 기록</div><div>이번 근무 <span class="k">+'+r.pts+'점</span> · 누적 '+S.score.total+'점 · 최고 '+S.score.best+'점'+(r.newBest?' <span class="r">(최고 기록)</span>':'')+'</div>'+(r.rankUp?'<div class="k" style="margin-top:4px">직급 변경: '+r.rankUp[0]+' → '+r.rankUp[1]+'</div>':'')+(nextRank(S.score.total)?'<div class="d">다음 직급 '+nextRank(S.score.total)[0]+'까지 '+nextRank(S.score.total)[1]+'점</div>':'<div class="d">더 오를 직급이 없다.</div>')+'</div>'+
       '<div class="d" style="margin-top:8px">'+(r.gone+r.dead>0?'심층 격리동으로 내려간 수용자의 이후 기록은 열람 권한 밖이다.':'이번 근무에서 격리동을 떠난 사람은 없다.')+' 도감과 확인된 메모는 다음 회차에 남는다.</div></div>';
@@ -77,14 +81,14 @@ function render(){
   const cells=S.inmates.map((x,i)=>{
     const ch=S.phase==='night'&&present(x),noise=x.status==='open'?x.unrest/CFG.panicAt:0,id=x.c.id,a=art(id),fg=FIG[id]||[40,40,60,80];
     const g=gl(x),gc=['1','4'].filter(q=>g.has(q)).map(q=>' g'+q).join('');
-    const st=present(x)?(x.status==='open'?'신호 불안 '+x.unrest+'/'+CFG.panicAt:STN[x.status]):'빈 방 · '+STN[x.status];
+    const st=present(x)?(x.status==='open'?(x.unrest>=CFG.panicAt-1&&S.phase!=='over'?'오늘 밤 폭주 위험':'불안 '+x.unrest+'/'+CFG.panicAt):STN[x.status]):'빈 방 · '+STN[x.status];
     return '<button class="cam'+gc+(ch?' choose':'')+(x.status==='open'&&x.unrest>=CFG.panicAt-1?' burst':'')+'" data-ci="'+i+'" style="--d:'+(i*1.3)+'s" title="'+(ch?'이 방을 지켜본다':g.size?'화면 이상: '+[...g].map(q=>SHORT[q]).join(', '):'')+'" '+(ch?'data-act="watch" data-i="'+i+'"':'tabindex="-1"')+'>'+
       (a?'<img class="v" src="'+(present(x)?a.cam:ART._empty)+'" alt="'+(i+1)+'호실 화면">'+(a.stare&&present(x)?'<img class="v sv" src="'+a.stare+'" alt="">':''):'')+'<i style="opacity:'+(0.25+noise*0.75)+'"></i>'+
       (g.has('1')?'<span class="mir"></span>':'')+
       (g.has('5')?'<span class="therm"><b style="left:'+fg[0]+'%;top:'+fg[1]+'%;width:'+(fg[2]-fg[0])+'%;height:'+(fg[3]-fg[1])+'%"></b><em>열화상</em></span>':'')+
       '<span class="lb tl">CAM '+String(i+1).padStart(2,'0')+'</span><span class="lb tr">'+(present(x)?'<span class="rec">●</span> REC':'<span class="d">OFF</span>')+'</span>'+
       (g.has('4')?'<span class="frz">▮▮ 정지</span>':'')+(g.has('3')?'<span class="wave"><span>'+WAVE+WAVE+'</span></span>':'')+
-      '<span class="lb st'+(x.status==='dead'||x.status==='gone'?' r':'')+'">'+st+'</span><span class="lb bl">'+(PID[id]||'')+' <span class="nm">'+nameTag(i,'var(--bg)')+'</span></span></button>';
+      '<span class="lb st'+(x.status==='dead'||x.status==='gone'||(x.status==='open'&&x.unrest>=CFG.panicAt-1)?' r':'')+'">'+st+'</span><span class="lb bl">'+(PID[id]||'')+' <span class="nm">'+nameTag(i,'var(--bg)')+'</span></span></button>';
   });
   for(let k=cells.length;k<4||k%2;k++)cells.push('<div class="cam nosig" aria-hidden="true"><span class="lb tl" style="color:var(--dim)">CAM '+String(k+1).padStart(2,'0')+'</span><span class="c"><span>신호 없음</span></span></div>');
   let R='<div class="win" style="flex:none"><div class="t">『관제』</div><div class="b"><div class="camg">'+cells.join('')+'</div></div></div>';
@@ -105,7 +109,7 @@ function render(){
   document.getElementById('s_drawer').innerHTML='<div class="t">『서랍』 전임자 메모철</div><div class="b">'+(S.memos.length?S.memos.map(k=>'<div class="memo'+(k.ok===true?' ok':k.ok===false?' bad':'')+'">'+memoText(k)+' <span class="d">'+(k.ok===null?'진위 불명':k.ok?'맞음':'틀림')+'</span></div>').join(''):'<div class="d">아직 찾은 메모가 없다.</div>')+
     '<div style="margin-top:10px"><button class="bt" data-act="memo"'+(S.phase==='day'&&S.ap>0?'':' disabled')+'>[서랍 뒤지기 · 행동 1]</button></div></div>';
   document.getElementById('s_arch').innerHTML=renderArch();
-  document.getElementById('s_cfg').innerHTML='<div class="t">『설정』 새 회차부터 적용</div><div class="b"><div>하루 행동 <input type="number" id="c_ap" value="'+CFG.ap+'" min="1" max="6">  일수 <input type="number" id="c_days" value="'+CFG.days+'" min="3" max="14"></div><div style="margin-top:6px">시작 호감 <input type="number" id="c_like" value="'+CFG.startLike+'" min="-100" max="0">  폭주 기준 <input type="number" id="c_panic" value="'+CFG.panicAt+'" min="2" max="6"></div><section class="g"><div class="h">소리 <span class="d">바로 적용</span></div><button class="bt" data-act="snd">['+(SND.on?'소리 켜짐':'소리 꺼짐')+']</button> 전체 <input type="range" id="c_vol" min="0" max="1" step="0.05" value="'+SND.vol+'" aria-label="전체 음량"> 음악 <input type="range" id="c_bgm" min="0" max="1" step="0.05" value="'+SND.bgm+'" aria-label="음악 음량"> 배경 웅웅거림 <input type="range" id="c_hum" min="0" max="1" step="0.05" value="'+SND.hum+'" aria-label="배경 음량"><div class="d">효과음 출처: BigSoundBank, Kenney (CC0)</div></section><div style="margin-top:12px"><button class="bt red" data-act="wipe">[메모철·도감·기록철 초기화]</button></div></div>';
+  document.getElementById('s_cfg').innerHTML='<div class="t">『설정』 새 회차부터 적용</div><div class="b"><div>하루 행동 <input type="number" id="c_ap" value="'+CFG.ap+'" min="1" max="6">  일수 <input type="number" id="c_days" value="'+CFG.days+'" min="3" max="14"></div><div style="margin-top:6px">시작 호감 <input type="number" id="c_like" value="'+CFG.startLike+'" min="-100" max="0">  폭주 기준 <input type="number" id="c_panic" value="'+CFG.panicAt+'" min="2" max="6"></div><section class="g"><div class="h">소리 <span class="d">바로 적용</span></div><button class="bt" data-act="snd">['+(SND.on?'소리 켜짐':'소리 꺼짐')+']</button> 전체 <input type="range" id="c_vol" min="0" max="1" step="0.05" value="'+SND.vol+'" aria-label="전체 음량"> 음악 <input type="range" id="c_bgm" min="0" max="1" step="0.05" value="'+SND.bgm+'" aria-label="음악 음량"> 배경 웅웅거림 <input type="range" id="c_hum" min="0" max="1" step="0.05" value="'+SND.hum+'" aria-label="배경 음량"><div class="d">효과음 출처: BigSoundBank, Kenney (CC0)</div></section><div style="margin-top:12px"><button class="bt" data-act="tut">[업무 지시 다시 보기]</button> <button class="bt red" data-act="wipe">[메모철·도감·기록철 초기화]</button></div></div>';
 }
 function renderArch(){
   const n=S.arch.length;
@@ -147,6 +151,7 @@ if(typeof document!=='undefined'){
     const b=e.target.closest('[data-act]');if(!b||b.disabled)return;
     const a=b.dataset.act,i=parseInt(b.dataset.i,10);sndInit();
     if(a.startsWith('t_')){titleAct(a,b);return;}
+    if(a.startsWith('u_')){tutAct(a);return;}
     const pre=sndSnap();
     if(!['ev','cell','cand','rmk','sheet','snd'].includes(a))S.inmates.forEach(m=>{if(m.stamp==='접수'||m.stamp==='반려')m.stamp='';});
     if(a==='sheet'){const s=b.dataset.s;S.sheet=(S.sheet===s||s==='')?null:s;}
@@ -162,7 +167,7 @@ if(typeof document!=='undefined'){
     else if(a==='dx'){const sel=document.getElementById('dx');if(sel&&diagnose(S.sel,sel.value,S.evi)!=='need')S.evi=[];}
     else if(a==='hang')hangout(S.sel);
     else if(a==='memo')searchMemo();
-    else if(a==='wipe'){S.memos=[];S.dex=[];S.arch=[];S.hist=[];S.score={total:0,best:0};save('gy2_score',[]);save('gy2_memos',[]);save('gy2_dex',[]);save('gy2_arch',[]);save('gy2_hist',[]);say('메모철, 도감, 기록철을 비웠다.');}
+    else if(a==='wipe'){try{localStorage.removeItem('gy2_tut');}catch(e){}S.memos=[];S.dex=[];S.arch=[];S.hist=[];S.score={total:0,best:0};save('gy2_score',[]);save('gy2_memos',[]);save('gy2_dex',[]);save('gy2_arch',[]);save('gy2_hist',[]);say('메모철, 도감, 기록철을 비웠다.');}
     else if(a==='ord'){orderChoose(b.dataset.c);if(!S.order||S.order.state==='done')S.sheet=null;}
     else if(a==='leave'){if(S.phase==='day'){S.phase='night';S.sheet=null;}}
     else if(a==='watch'){if(S.phase==='night')endDay(i);}
@@ -170,6 +175,7 @@ if(typeof document!=='undefined'){
     else if(a==='cand'){const t=b.dataset.t;S.cand[i][t]=!S.cand[i][t];}
     else if(a==='new'){readCfg();newRun();S.sheet=null;showTitle(true);}
     else if(a==='snd'){SND.on=!SND.on;sndSave();sndVol();}
+    else if(a==='tut'){S.sheet=null;setTimeout(tutStart,0);}
     sndReact(a,pre);
     render();
   });
