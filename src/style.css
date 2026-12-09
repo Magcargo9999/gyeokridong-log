@@ -246,7 +246,7 @@ input[type=text]:focus{outline:1px solid var(--hi)}
 .memo.bottom{color:var(--dim);border-bottom:1px solid var(--line);padding-bottom:6px;margin-bottom:4px}
 
 /* 연출 E: 시작 화면 CAM 06 관리관실 */
-.tcam .ofc,.tcam .ofl{display:none}
-.tcam.ofc-on .ofc{display:block;filter:brightness(.8) contrast(1.1)}
-.tcam.ofc-on .ofl{display:block;color:var(--hi)}
+.tcam img.ofc,.tcam span.ofl{display:none}
+.tcam.ofc-on img.ofc{display:block;filter:brightness(.8) contrast(1.1)}
+.tcam.ofc-on span.ofl{display:block;color:var(--hi)}
 .tcam.ofc-on .c{display:none}
