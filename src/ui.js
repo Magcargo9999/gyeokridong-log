@@ -81,7 +81,7 @@ function render(){
       S.inmates.forEach((x,j)=>{if(j!==S.sel&&present(x))K+='<button class="bt" data-act="rumor" data-x="'+j+'"'+(can&&x.like>=0?'':' disabled')+'>['+x.c.name+'에게 묻기'+(x.like<0?' · 호감 0 필요':'')+']</button>';});
       K+='</section>';
     }
-    if(m.status==='open')K+='<section class="g"><div class="h">진단서</div><div class="d">관찰 기록에서 근거 2개를 체크하십시오. ○ 기록이 하나는 있어야 하고, ✕ 기록도 근거가 된다. 선택 '+S.evi.length+'개.</div><div style="margin-top:6px"><select id="dx">'+Object.keys(TYPES).map(t=>'<option value="'+t+'">'+TYPES[t].name+'</option>').join('')+'</select> <button class="bt red" data-act="dx"'+(can?'':' disabled')+'>[진단서 제출]</button></div></section>';
+    if(m.status==='open')K+='<section class="g"><div class="h">진단서</div><div class="d">관찰 기록에서 근거 2개를 선택한다. ○ 기록이 하나는 있어야 하고, ✕ 기록도 근거가 된다. 선택 '+S.evi.length+'개.</div><div style="margin-top:6px"><select id="dx">'+Object.keys(TYPES).map(t=>'<option value="'+t+'">'+TYPES[t].name+'</option>').join('')+'</select> <button class="bt red" data-act="dx"'+(can?'':' disabled')+'>[진단서 제출]</button></div></section>';
     if(m.status==='stable')K+='<section class="g"><div class="h">면회</div><button class="bt" data-act="hang"'+(can?'':' disabled')+'>[함께 시간 보내기]</button></section>';
     K+='</div>';
   }

@@ -57,7 +57,7 @@ function renderTitle(){
   ttScale();
   const n=S.arch.length,last=S.hist.length?S.hist[S.hist.length-1]:null;
   let H='<div class="t-main"><div class="t-wall" style="grid-template-columns:repeat(3,'+160*TT.k+'px)">'+ROOMS.map((id,k)=>ttCam(id,k)).join('')+
-    '<div class="cam nosig tcam" style="width:'+160*TT.k+'px;height:'+160*TT.k+'px;background-size:'+160*TT.k+'px '+160*TT.k+'px"><span class="lb tl" style="color:var(--dim)">CAM 06</span><span class="c"><span>신호 없음</span></span></div></div>';
+    '<div class="cam nosig tcam" id="t_cam6" style="width:'+160*TT.k+'px;height:'+160*TT.k+'px;background-size:'+160*TT.k+'px '+160*TT.k+'px">'+(ART._office?'<img class="v ofc" src="'+ART._office+'" alt="">':'')+'<span class="lb tl" style="color:var(--dim)">CAM 06</span><span class="lb bl ofl">관리관실 · '+mgrId()+'</span><span class="c"><span>신호 없음</span></span></div></div>';
   H+='<div class="t-side"><div class="t-name">격리동<br>근무일지</div><div class="d">관리관 근무 단말</div>'+
     '<div class="t-menu"><button class="bt" data-act="t_start">[근무 시작]</button><button class="bt" data-act="t_arch">[기록철 열람]</button><button class="bt" data-act="t_cfg">[설정]</button></div></div></div>';
   H+='<div class="t-foot"><span>진상 조각 '+[0,1,2,3,4].map(k=>'<span class="frag'+(k<n?' on':'')+'"></span>').join('')+' '+n+'/5</span>'+
@@ -82,8 +82,19 @@ function titleAct(a){
   renderTitle();
 }
 /* 시작화면이 떠 있는 동안: 시계, 가끔 덜컹이는 빈 방, 진상 5/5면 모두가 올려다보는 순간 */
+/* 연출 E: 진상 조각 3개 이상이면 '신호 없음' 칸이 가끔 관리관실로 잡힌다. 관리관도 관찰당하고 있었다.
+   마지막 근무 뒤에는 조금 더 오래, 후임 번호로 잡힌다 */
+function ttOffice(now){
+  if(!ART._office||(S.arch.length<3&&!S.fin))return;
+  if(!TT.nextOfc){TT.nextOfc=now+7000+Math.random()*9000;return;}
+  if(now<TT.nextOfc)return;
+  const e=document.getElementById('t_cam6');if(!e)return;
+  e.classList.add('ofc-on');sfxStatic(0.2,0.18);
+  setTimeout(()=>e.classList.remove('ofc-on'),S.fin?1400:450);
+  TT.nextOfc=now+18000+Math.random()*14000;
+}
 function titleTick(){
-  if(!TT.on||TT.stage!=='menu')return;ttClock();const now=Date.now();
+  if(!TT.on||TT.stage!=='menu')return;ttClock();const now=Date.now();ttOffice(now);
   if(now<TT.nextFx)return;
   const n=S.arch.length,seen=[...document.querySelectorAll('.tcam.seen')];
   if(n>=5&&seen.length){

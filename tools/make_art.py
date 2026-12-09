@@ -3,6 +3,7 @@
   python3 tools/make_art.py <id> <인물시트.png> <CCTV.png>
   python3 tools/make_art.py --stare <id> <카메라응시.png>   (이상 징후 컷 A)
   python3 tools/make_art.py --empty <CCTV1.png> <CCTV2.png> ...   (빈 방 합성, 2장 이상)
+  python3 tools/make_art.py --office <관리관실.png>   (시작 화면 CAM 06, 연출 E)
 규격(설계서 '아트 구조' 참고):
   증명사진 128px, 표정 96x112px 6종, CCTV 160px → 흑백, 대비 보정, 청록 7색, 디더링
   사연 장면용 컬러 얼굴(기본·미소·불안·슬픔) 96x112px, 24색, 디더링 없음
@@ -32,6 +33,9 @@ def main(a):
         cid,img=a[1],a[2];f=os.path.join(ROOT,f'src/art/{cid}.json');d=json.load(open(f,encoding='utf-8'))
         d['stare']=b64(teal(Image.open(img).convert('RGB'),(160,160)))
         open(f,'w',encoding='utf-8').write(json.dumps(d,ensure_ascii=False));print('이상 징후 컷(카메라 응시) 저장:',cid);return
+    if a[0]=='--office':
+        open(os.path.join(ROOT,'src/art/_office.json'),'w').write(json.dumps(b64(teal(Image.open(a[1]).convert('RGB'),(160,160)))))
+        print('관리관실 CCTV 저장 (시작 화면 CAM 06)');return
     if a[0]=='--empty':
         A=np.median(np.stack([np.asarray(Image.open(p).convert('L').resize((320,320),Image.LANCZOS),dtype=np.float32) for p in a[1:]]),axis=0)
         open(os.path.join(ROOT,'src/art/_empty.json'),'w').write(json.dumps(b64(teal(Image.fromarray(A.astype(np.uint8)).convert('RGB'),(160,160)))))
