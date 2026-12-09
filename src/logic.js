@@ -17,6 +17,8 @@ function face(m,e){if(S.talk)S.talk.face={id:m.c.id,e:e};}
 function them(m,t){if(S.talk)S.talk.lines.push({w:'them',n:m.c.name,t:t});}
 function me(t){if(S.talk)S.talk.lines.push({w:'me',n:S.talk.off?'나':'관리관',t:t});}
 function sys(t){if(S.talk)S.talk.lines.push({w:'sys',t:t});}
+/* 연출 컷 요청: 화면 쪽(cut.js)이 하루 예산과 우선순위를 보고 고른다 */
+function cut(c){if(S.cutQ)S.cutQ.push(c);}
 function pushEv(m,k,min,t){if(!m.ev.some(e=>e.k===k&&k!=='ans'))m.ev.push({k:k,min:min,t:t,used:false});}
 function popCb(m){const e=m.ev.find(e=>!e.used&&m.like>=e.min);if(!e)return null;e.used=true;return e.k==='ans'?e.t:m.c.CB[e.k];}
 
@@ -29,7 +31,7 @@ function newRun(){
   if(!S.score){const v=load('gy2_score');S.score={total:v[0]||0,best:v[1]||0};}
   if(S.fin===undefined){S.fin=load('gy2_fin')===1;S.mgr=Number(load('gy2_mgr'))||0;const lm=load('gy2_last');S.lastMemo=typeof lm==='string'?lm:'';S.epi=load('gy2_epi');}
   /* 진상 조각 다섯 개를 모은 다음 판이 마지막 근무 (한 번뿐) */
-  S.final=!S.fin&&S.arch.length>=5;S.replay=S.fin;S.runMgr=S.mgr;S.lastWatch=null;S.memoLeft=false;
+  S.cutQ=[];S.cutDay=0;S.final=!S.fin&&S.arch.length>=5;S.replay=S.fin;S.runMgr=S.mgr;S.lastWatch=null;S.memoLeft=false;
   const N=Math.min(CFG.n,CAST.length,Object.keys(TYPES).length);
   const types=shuffle(Object.keys(TYPES)).slice(0,N);
   S.inmates=shuffle(CAST).slice(0,N).map((c,i)=>{
@@ -97,7 +99,7 @@ function interview(i,topic){
   const hot=m.status==='open'&&m.unrest>=CFG.panicAt-1;
   face(m,topic===c.mine?(m.mineN>=1?4:1):topic===c.like?(m.like<0?0:2):hot?3:m.like<-15?1:m.like<40?0:2);
   const cb=popCb(m);if(cb)them(m,cb);
-  if(!m.dv){m.dv=true;if(DEJA[c.id]&&S.arch.some(a=>a.id===c.id))them(m,DEJA[c.id]);}
+  if(!m.dv){m.dv=true;if(DEJA[c.id]&&S.arch.some(a=>a.id===c.id)){them(m,DEJA[c.id]);S.talk.flash=ARC;}}
   m.told[topic]=topic===c.mine?'mine':(topic===c.like?'like':'ok');
   if(topic===c.mine){
     them(m,c.M[Math.min(m.mineN,1)]);if(m.mineN===0)pushEv(m,'mine',25);m.mineN++;
@@ -146,7 +148,7 @@ function archiveEnding(m){
   const fr=TRUTH[m.c.id],old=S.arch.find(a=>a.id===m.c.id);
   if(old)old.picks=m.picks.slice();else S.arch.push({id:m.c.id,picks:m.picks.slice()});
   save('gy2_arch',S.arch);
-  if(fr){sys('건네받은 것: '+fr.doc);if(!old)say(m.c.name+'에게서 진상 조각을 받았다. 「'+fr.doc+'」 ('+S.arch.length+'/5)');}
+  if(fr){sys('건네받은 것: '+fr.doc);if(!old)cut({k:'H',doc:fr.doc,n:S.arch.length});if(!old)say(m.c.name+'에게서 진상 조각을 받았다. 「'+fr.doc+'」 ('+S.arch.length+'/5)');}
   if(!old&&S.arch.length>=5)say('진상 조각 다섯 개가 모두 모였다. 기록철을 열어 보라.');
 }
 function checkViol(){if(S.viol>=5&&S.phase!=='over'){say('위반이 누적되어 해임 통보를 받았다.');finish();}}
@@ -267,10 +269,12 @@ function burst(m,watched){
 function endDay(w){
   if(S.phase==='over')return;
   S.phase='day';let hurt=false;
-  const wm=S.inmates[w],lastNight=S.final&&S.day===CFG.days;
+  const wm=S.inmates[w],lastNight=S.final&&S.day===CFG.days,rk0=riskOf();
+  if(!(wm&&present(wm))&&!rk0)cut({k:'B',t:lastNight?'마지막 밤, 아무도 보지 않았다.':'아무도 보지 않았다.'});
   if(lastNight){S.lastWatch=wm&&present(wm)?wm.c.id:null;say(S.lastWatch?'마지막 밤, '+jo(wm.c.name,'을','를')+' 지켜봤다. '+LASTNIGHT[wm.c.id]:FINAL.none);}
   else if(wm&&present(wm)){
-    let n=0;shuffle(NIGHTSYM).forEach(s=>{if(n<2&&addObs(wm,s,'야간 CCTV'))n++;});
+    let n=0;const b0=wm.obs.length;shuffle(NIGHTSYM).forEach(s=>{if(n<2&&addObs(wm,s,'야간 CCTV'))n++;});
+    {const o=wm.obs.slice(b0).find(x=>x.has);if(o)cut({k:'A',i:w,id:wm.c.id,sym:o.sym,t:o.text});}
     say(jo(wm.c.name,'을','를')+' 밤새 CCTV로 지켜봤다. 관찰 기록 '+n+'줄 추가.');
     if(wm.like>=60)say('CCTV 속 '+jo(wm.c.name,'은','는')+' '+wm.c.CC[1]);
     else if(wm.like>=25)say('CCTV 속 '+jo(wm.c.name,'은','는')+' '+wm.c.CC[0]);
@@ -312,6 +316,7 @@ function endDay(w){
   }
   if(S.viol>=5){checkViol();return;}
   if(S.day>CFG.days){finish();return;}
+  if(S.day===CFG.days)cut({k:'F',t:'근무 '+CFG.days+'일차',s:S.final?'마지막 밤이 남았다':'내일 아침, 감사'});
   if(S.final&&S.day===CFG.days){S.inmates.forEach(m=>{if(m.status==='open')m.unrest=0;});say(FINAL.day7);}
   S.ap=Math.max(1,CFG.ap-(hurt?1:0));
   if(S.viol>=3&&!S.audited){S.audited=true;S.ap=0;say('감사가 나왔다. 오늘은 조사에 응하느라 아무 행동도 할 수 없다.');}

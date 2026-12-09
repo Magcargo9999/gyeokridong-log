@@ -237,4 +237,19 @@ for(let k=0;k<300;k++){
 console.log('final OK: 마지막 근무 300번, 퇴소 기록·약속 조건·메모·교체 확인');
 // 16) 사망 문구 없음
 if(/사망/.test(code))throw new Error('사망 문구가 남아 있음');
+// 17) 연출 컷 요청: A는 밤에 새로 확인된 ○가 있을 때만, B는 아무 방도 안 보고 위험한 방도 없을 때만, F는 7일차, H는 새 진상 조각
+let cA=0,cB=0,cF=0;
+for(let k=0;k<1500;k++){G.newRun();let g=0;
+  while(S.phase!=='over'&&g++<30){S.cutQ=[];S.inmates.forEach(m=>{if(m.status==='open')m.unrest=0;});
+    const rk=G.riskOf(),w=Math.random()<0.3?-1:r(N()),wm=S.inmates[w],b0=wm?wm.obs.length:0,d0=S.day,pres0=!!wm&&G.present(wm);
+    G.endDay(w);const q=S.cutQ;
+    const newPos=wm&&wm.obs.slice(b0).some(o=>o.has&&o.src==='야간 CCTV');
+    if(q.some(c=>c.k==='A')!==!!newPos)throw new Error('A 컷 조건');
+    const expB=!pres0&&!rk;if(q.some(c=>c.k==='B')!==expB)throw new Error('B 컷 조건 '+JSON.stringify({w:w,rk:!!rk,pres:wm?G.present(wm):null,st:wm?wm.status:null,q:q,day:S.day,ph:S.phase}));
+    if(q.some(c=>c.k==='F')!==(S.phase!=='over'&&S.day===G.CFG.days&&d0===G.CFG.days-1))throw new Error('F 컷 조건');
+    cA+=q.filter(c=>c.k==='A').length;cB+=q.filter(c=>c.k==='B').length;cF+=q.filter(c=>c.k==='F').length;}}
+{S.arch=[];G.newRun();const m=S.inmates[0];m.acts=3;m.like=99;m.status='stable';S.cutQ=[];
+ const before=S.arch.length;try{G.playScene(0);}catch(e){}
+ if(S.arch.length>before&&!S.cutQ.some(c=>c.k==='H'))throw new Error('H 컷 없음');}
+console.log('cuts OK: A '+cA+', B '+cB+', F '+cF);
 console.log('ALL PASSED');

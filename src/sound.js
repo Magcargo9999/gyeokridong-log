@@ -33,6 +33,8 @@ function bgmPlay(offset,when,fadeIn){
   g.gain.setValueAtTime(1,end);g.gain.linearRampToValueAtTime(0,end+x);s.stop(end+x+0.1);
   setTimeout(()=>bgmPlay(BGM_LOOP.to,end,true),Math.max(0,(end-AC.currentTime-2)*1000));
 }
+/* 컷 직전 정적: 음악과 웅웅거림을 잠깐 거의 끈다. 컷이 끝나면 humMood가 원래대로 돌린다 */
+function sndDuck(){if(!AC)return;if(BGM_G)BGM_G.gain.setTargetAtTime(0.01,AC.currentTime,0.08);if(HUM_G)HUM_G.gain.setTargetAtTime(0.02*SND.hum,AC.currentTime,0.08);}
 function sndVol(){if(MASTER)MASTER.gain.setTargetAtTime(SND.on?SND.vol:0,AC.currentTime,0.05);humMood();}
 /* 효과음 하나. v 음량, rate 속도(음높이), lp 저역 통과 주파수, at 몇 초 뒤 */
 function sfx(name,o){
