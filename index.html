@@ -9,7 +9,7 @@
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>격리동 근무일지 v.0.17</title>
+<title>격리동 근무일지 v.0.18</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@latest/dist/galmuri.css">
 <style>
 :root{--bg:#070B0D;--panel:#0E171A;--panel2:#15232A;--line:#27404A;--dim:#4F7682;--fg:#9FC4CF;--hi:#D9EEF2;--red:#C8302A;--red2:#5A1612}
@@ -132,7 +132,37 @@ input[type=number]{font:inherit;width:60px;color:var(--fg);background:var(--pane
 .cam .wave span{display:inline-block;animation:wave 9s linear infinite}
 @keyframes wave{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 @media(prefers-reduced-motion:reduce){.cam,.cam *,.cam::after,.gn::before,.gn::after{animation:none!important}}
-@media(max-width:900px){#mid{grid-template-columns:1fr}#files,#right{display:none}#bot{flex-wrap:wrap}.sheet{left:0;right:0}body{overflow:auto}html,body{height:auto}#app{height:auto;min-height:100vh;grid-template-rows:auto 1fr auto}}
+/* 휴대폰·좁은 화면: 위에서 아래로 한 줄. 수용자는 가로 탭, CCTV는 본문 아래(밤에는 맨 위), 아래 탭은 화면에 고정 */
+@media(max-width:900px){
+html,body{height:auto;overflow:visible}
+#app{display:flex;flex-direction:column;height:auto;min-height:100vh;gap:6px;padding:6px 6px 0}
+#top{flex-wrap:wrap;gap:4px 14px;padding:6px 8px;font-size:14px}
+#top .n{font-size:22px}
+#mid{display:flex;flex-direction:column;gap:6px}
+.win>.b{overflow:visible}
+#files>.b{display:flex;overflow-x:auto;padding:0;gap:0}
+#files .folder{flex:none;width:156px;border-bottom:0;border-right:1px solid var(--line);align-items:flex-start}
+#files .folder.on{box-shadow:inset 0 -3px 0 var(--hi)}
+#files .folder .st+.st{display:none}
+#files>.t{display:none}
+#files .folder .fx>span,#files .folder .st{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#files .folder .st{font-size:12px}
+#files .folder.self .st+.st{display:block}
+#right{order:2}
+#app.night #right{order:-1}
+#right .camg{justify-content:center}
+.card .photo{width:88px;height:88px}
+.face{width:72px;height:84px}.face.col{width:120px;height:140px}
+.talk .tk{gap:8px}
+.bt{white-space:normal;max-width:100%;text-align:left}
+#bot{position:sticky;bottom:0;z-index:25;background:var(--bg);padding:6px 0;margin:0 -6px;padding-left:6px;padding-right:6px;flex-wrap:nowrap}
+#bot button{flex:1;padding:8px 0;text-align:center}
+#bot>span,#bot .d{display:none}
+.sheet{position:fixed;left:6px;right:6px;top:6px;bottom:52px;z-index:20}
+.sheet>.b{overflow:auto}
+.t-foot{flex-wrap:wrap;gap:4px 14px}
+#tut{bottom:60px}
+}
+@media(max-width:360px){.camg{grid-template-columns:repeat(2,140px)}.cam,.cam img.v{width:140px;height:140px}}
 input[type=range]{accent-color:var(--fg);vertical-align:middle;width:120px}
 .cam img.sv{display:none}
 .cam.stare img.sv{display:block}
@@ -192,6 +222,7 @@ input[type=range]{accent-color:var(--fg);vertical-align:middle;width:120px}
 .epi{margin-top:12px}.epi .ln b{color:var(--hi);font-weight:normal;margin-right:4px}
 input[type=text]{background:var(--bg);color:var(--fg);border:1px solid var(--line);font:inherit;padding:6px 8px}
 input[type=text]:focus{outline:1px solid var(--hi)}
+@media(max-width:900px){#s_note th{white-space:nowrap;font-size:13px}#s_note td:first-child,#s_note th:first-child{white-space:nowrap}}
 </style>
 </head>
 <body>
@@ -858,6 +889,7 @@ function ttBooted(){try{return localStorage.getItem('gy2_booted')==='1';}catch(e
 function ttScale(){
   const w=window.innerWidth-440,h=window.innerHeight-150;
   TT.k=[2,1.5,1].find(k=>3*160*k+16<=w&&2*160*k+8<=h)||1;
+  if(window.innerWidth<=900)TT.k=Math.min(1,(window.innerWidth-48)/(3*160));
 }
 function ttBootLines(){
   const miss=Object.keys(TYPES).filter(t=>!S.dex.includes(t)).length,n=S.arch.length;
@@ -999,8 +1031,11 @@ function nameTag(i,bg){
 }
 function talkName(n){const i=S.inmates.findIndex(x=>x.c.name===n);return i<0?n:nameTag(i,'var(--bg)');}
 const WAVE='▁▃▅▂ 거기 누구야 ▂▅▃▁ 문 닫아 ▁▂▅▃ 아니야 그건 내가 ▃▁▂▅ 불 꺼 ▅▂▁▃ ';
+let wasNight=false;
 function render(){
   const day=Math.min(S.day,CFG.days);
+  {const app=document.getElementById('app'),nt=S.phase==='night';app.classList.toggle('night',nt);
+   if(nt&&!wasNight&&window.innerWidth<=900)window.scrollTo(0,0);wasNight=nt;}
   let pips='';for(let k=0;k<CFG.ap;k++)pips+='<span class="pip'+(k<S.ap&&S.phase==='day'?' on':'')+'"></span>';
   const o=S.order,oOpen=o&&o.state!=='done'&&S.phase!=='over';
   let T='<span class="d">'+rankOf(S.score.total)+'</span><span>근무 <span class="n">'+day+'</span>/'+CFG.days+'</span><span>행동 '+pips+'</span><span>평판 '+S.rep+'  사고 '+S.incidents+'  <span class="'+(S.viol?'r':'')+'">위반 '+S.viol+'</span></span><span class="sp"></span>';

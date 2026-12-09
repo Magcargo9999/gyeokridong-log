@@ -19,6 +19,7 @@ function ttBooted(){try{return localStorage.getItem('gy2_booted')==='1';}catch(e
 function ttScale(){
   const w=window.innerWidth-440,h=window.innerHeight-150;
   TT.k=[2,1.5,1].find(k=>3*160*k+16<=w&&2*160*k+8<=h)||1;
+  if(window.innerWidth<=900)TT.k=Math.min(1,(window.innerWidth-48)/(3*160));
 }
 function ttBootLines(){
   const miss=Object.keys(TYPES).filter(t=>!S.dex.includes(t)).length,n=S.arch.length;

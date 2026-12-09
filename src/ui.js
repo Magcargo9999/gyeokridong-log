@@ -18,8 +18,11 @@ function nameTag(i,bg){
 }
 function talkName(n){const i=S.inmates.findIndex(x=>x.c.name===n);return i<0?n:nameTag(i,'var(--bg)');}
 const WAVE='▁▃▅▂ 거기 누구야 ▂▅▃▁ 문 닫아 ▁▂▅▃ 아니야 그건 내가 ▃▁▂▅ 불 꺼 ▅▂▁▃ ';
+let wasNight=false;
 function render(){
   const day=Math.min(S.day,CFG.days);
+  {const app=document.getElementById('app'),nt=S.phase==='night';app.classList.toggle('night',nt);
+   if(nt&&!wasNight&&window.innerWidth<=900)window.scrollTo(0,0);wasNight=nt;}
   let pips='';for(let k=0;k<CFG.ap;k++)pips+='<span class="pip'+(k<S.ap&&S.phase==='day'?' on':'')+'"></span>';
   const o=S.order,oOpen=o&&o.state!=='done'&&S.phase!=='over';
   let T='<span class="d">'+rankOf(S.score.total)+'</span><span>근무 <span class="n">'+day+'</span>/'+CFG.days+'</span><span>행동 '+pips+'</span><span>평판 '+S.rep+'  사고 '+S.incidents+'  <span class="'+(S.viol?'r':'')+'">위반 '+S.viol+'</span></span><span class="sp"></span>';
